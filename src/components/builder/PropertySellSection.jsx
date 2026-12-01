@@ -68,6 +68,15 @@ function listingToForm(listing) {
   }
 }
 
+// "2 Bath · 1 Photo" — singular for one photo (web PropertyCard).
+function listingFacts(listing, t) {
+  const photos = (listing.images || []).length || (listing.cover_image_url ? 1 : 0)
+  const bath = Number(listing.bathrooms) || 0
+  return [
+    bath ? t('property.bathShort', { count: bath }) : '',
+    photos ? t(photos === 1 ? 'property.photosCountOne' : 'property.photosCount', { count: photos }) : '',
+  ].filter(Boolean).join(' · ')
+}
 async function pickImages(multiple, t, mediaType = 'images') {
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
   if (!permission.granted) {
@@ -198,8 +207,8 @@ export function ListingForm({ listing, projects, defaultCountry, onSaved, onCanc
       facing: details.facing || null,
       cover_image_url: coverImageUrl || null,
       video_url: videoUrl || null,
-      source_project_id: details.source_project_id ? Number(details.source_project_id) : null,
-    }
+      source_project_id: details.source_project_id || null,
+        }
     try {
       await onSaved(payload, galleryUrls, { publish })
     } catch (error) {
@@ -388,7 +397,12 @@ export default function PropertySellSection({ projects = [], defaultCountry = 'I
               <View style={styles.view7}>
                 {listing.cover_image_url ? (
                   <Image source={imageSource(listing.cover_image_url)} style={{ width: 72, height: 60, borderRadius: 10 }} contentFit="cover" />
-                ) : null}
+                            ) : (
+                  <Pressable onPress={() => openEdit(listing)} style={styles.noPhoto}>
+                    <ImagePlus size={18} color={COLORS.brand[700]} />
+                    <Text style={styles.noPhotoText}>{t('property.addPhotos')}</Text>
+                  </Pressable>
+                )}
                 <View style={styles.view8}>
                   <Text style={styles.text6} numberOfLines={1}>{listing.title}</Text>
                   <Text style={styles.text7} numberOfLines={1}>
@@ -397,6 +411,7 @@ export default function PropertySellSection({ projects = [], defaultCountry = 'I
                   <Text style={styles.text8}>
                     {money(listing.price, listing.country)}{listing.is_negotiable ? ` · ${t('property.negotiable')}` : ''}
                   </Text>
+                                    <Text style={styles.text7} numberOfLines={1}>{listingFacts(listing, t)}</Text>
                 </View>
                 <Badge label={STATUS_LABEL_KEYS[listing.status] ? t(STATUS_LABEL_KEYS[listing.status]) : listing.status} />
               </View>
@@ -458,6 +473,8 @@ const styles = createStyles((c) => ({
   view5: { marginTop: 14, gap: 7 },
   view6: { marginBottom: 10.5, borderRadius: 16, borderWidth: 1, borderColor: c.border, padding: 10.5 },
   view7: { flexDirection: 'row', gap: 10.5 },
+    noPhoto: { width: 72, height: 60, borderRadius: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: c.border, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  noPhotoText: { fontSize: 10, fontWeight: '800', color: COLORS.brand[700] },
   view8: { flex: 1 },
   text6: { fontSize: 14, fontWeight: '800', color: c.text },
   text7: { fontSize: 11, fontWeight: '600', color: c.textMuted },

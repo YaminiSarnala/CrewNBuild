@@ -5,7 +5,8 @@
 // grouped by supplier. "Buy" per supplier, and one Buy for the whole cart that
 // still sends one request per supplier. Buying needs a complete profile; the
 // cart lives on the server, so after Complete Profile the same Buy resumes.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import * as Crypto from 'expo-crypto'
 import { View, Text, Pressable } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
 import { Image } from 'expo-image'
@@ -77,8 +78,10 @@ function CartLine({ line, country, busy, onChangeQuantity, onRemove }) {
     </View>
   )
 }
-
-export default function CartPanel({ projectId, country = 'India', onBack }) {
+// `engineer`: the Site Engineer's cart (web EngineerCartView). Each supplier's request
+// carries a request key, kept until it succeeds, so a retry never orders twice; the
+// server refuses a Site Engineer's order that has none.
+export default function CartPanel({ projectId, country = 'India', onBack, engineer = false }) {
   const { t, td } = useLanguage()
   const { requireCompleteProfile } = useProfileGate()
   const dispatch = useDispatch()
@@ -96,10 +99,17 @@ export default function CartPanel({ projectId, country = 'India', onBack }) {
   const changeQuantity = (line, quantity) => (quantity < 1
     ? dispatch(removeProductFromCart({ itemId: line.id }))
     : dispatch(changeCartQuantity({ itemId: line.id, quantity })))
-
+  const requestKeys = useRef(new Map())
   const buyOne = async (group) => {
-    const result = await dispatch(sendBuyRequest({ projectId: Number(projectId), supplierId: group.supplier_id }))
+    const scope = `${projectId}:${group.supplier_id}`
+    if (engineer && !requestKeys.current.has(scope)) requestKeys.current.set(scope, Crypto.randomUUID())
+    const result = await dispatch(sendBuyRequest({
+      projectId,
+      supplierId: group.supplier_id,
+      requestKey: engineer ? requestKeys.current.get(scope) : undefined,
+    }))
     const ok = result.meta.requestStatus === 'fulfilled'
+    if (ok) requestKeys.current.delete(scope)
     if (ok) setSentCode(result.payload?.request_code || '')
     return {
       supplier: td(group.store_name || group.supplier_name || ''),
@@ -219,7 +229,7 @@ export default function CartPanel({ projectId, country = 'India', onBack }) {
               onPress={() => submitGroup(group.supplier_id)}
               style={[styles.pressable5, busy ? styles.pressable6 : null]}
             >
-              <Text style={[styles.text20, { fontSize: 13.5 }]}>Buy</Text>
+                      <Text style={[styles.text20, { fontSize: 13.5 }]}>{engineer ? t('shop.placeRequest') : 'Buy'}</Text>
             </Pressable>
           </View>
         </View>
@@ -238,7 +248,7 @@ export default function CartPanel({ projectId, country = 'India', onBack }) {
           </View>
         ))}
         <View style={styles.view17}>
-          <Text style={[styles.text, { fontSize: 14 }]}>{t('shop.estimatedTotal')}</Text>
+                   <Text style={[styles.text, { fontSize: 14 }]}>{engineer ? t('shop.estimatedAmount') : t('shop.estimatedTotal')}</Text>
           <Text style={[styles.text16, { fontSize: 19 }]}>{money(cart.total)}</Text>
         </View>
         {cart.suppliers.length > 1 ? (
@@ -248,7 +258,7 @@ export default function CartPanel({ projectId, country = 'India', onBack }) {
             style={[styles.pressable7, busy ? styles.pressable6 : null]}
           >
             <Text style={[styles.text20, { fontSize: 13.5 }]}>
-              {`Buy — ${cart.suppliers.length} suppliers, ${money(cart.total)}`}
+                          {`${engineer ? t('shop.placeRequest') : 'Buy'} — ${cart.suppliers.length} suppliers, ${money(cart.total)}`}
             </Text>
           </Pressable>
         ) : null}

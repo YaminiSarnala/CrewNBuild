@@ -19,8 +19,7 @@ import { useBuilderInbox, useMarkSectionRead } from '../../components/builder/Bu
 import { View, Text, Alert, TextInput, Pressable, ScrollView, KeyboardAvoidingView, Platform } from 'react-native'
 import { Image } from 'expo-image'
 import { userAvatarSource } from '../../utils/avatars'
-import { House, Truck, Warehouse, Check, X, Plus, ArrowRight, MapPin, CalendarDays, LayoutGrid, List, SlidersHorizontal } from 'lucide-react-native'
-import StoreBuilderRequestsPanel, { useStoreBuilderRequests } from '../../components/StoreBuilderRequestsPanel'
+import { House, Truck, Check, X, Plus, ArrowRight, MapPin, CalendarDays, LayoutGrid, List, SlidersHorizontal } from 'lucide-react-native'
 import DashboardShell, { PanelState, useAsyncData } from '../../components/DashboardShell'
 import {
   fetchIncomingRequests,
@@ -39,10 +38,14 @@ import {
   formatDisplayDate, money,
 } from '../../utils/builderHelpers'
 import { constructionTypeLabel } from '../../utils/roleLabels'
+import { isPartyRequest, partyDetailRows, partyHeading, supplierCategoryLabel } from '../../utils/counterparty'
 import { COLORS } from '../../theme/tokens'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { ink, soft } from '../../theme/tint'
 import { createStyles } from '../../theme/createStyles'
+
+// Under half the owner's budget (web builderHelpers.quoteFarBelowBudget).
+const quoteFarBelowBudget = (amount, budget) => Number(amount) > 0 && Number(budget) > 0 && Number(amount) < Number(budget) / 2
 
 const FILTERS = [
   { id: 'all', labelKey: 'dash.contractor.filter.all' },
@@ -128,11 +131,19 @@ function FlowBadge({ flow }) {
   return <Badge label={flow.label} bg={tone.bg} fg={tone.fg} />
 }
 
-export default function ContractorRequestsScreen({ navigation }) {
+export default function ContractorRequestsScreen({ navigation, route }) {
   useMarkSectionRead('requests')
   const { t } = useLanguage()
   const [activeTab, setActiveTab] = useState('owner')
   const [filter, setFilter] = useState('all')
+    // The dashboard cards open this list already filtered (web ?status=accepted / sent).
+  const requestedStatus = route?.params?.status
+  useEffect(() => {
+    if (!requestedStatus) return
+    setActiveTab('owner')
+    setFilter(requestedStatus)
+    navigation.setParams?.({ status: undefined })
+  }, [requestedStatus, navigation])
   const [search, setSearch] = useState('')
   const [sortOrder, setSortOrder] = useState('newest')
   const [view, setView] = useState('cards')
@@ -172,9 +183,7 @@ export default function ContractorRequestsScreen({ navigation }) {
     [list, t],
   )
   const [awards, reloadAwards] = useRequestAwards(ownerRequests)
-    // Requests to and from the Store Managers on this builder's team: their own
-  // records and endpoints, never mixed into the two boards (web contractorSections).
-  const storeManagerRequests = useStoreBuilderRequests()
+
 
   const currentList = activeTab === 'owner' ? ownerRequests : supplierRequests
   const counts = useMemo(() => {
@@ -202,7 +211,7 @@ export default function ContractorRequestsScreen({ navigation }) {
   async function refresh() {
     setRefreshing(true)
     try {
-       await Promise.all([requests.reload(), storeManagerRequests.reload()])
+             await requests.reload()
       reloadAwards()
     } finally {
       setRefreshing(false)
@@ -231,8 +240,18 @@ export default function ContractorRequestsScreen({ navigation }) {
   }
 
   const accept = (request) => act(request, () => acceptProjectRequest(request.id), t('dash.msg.requestAccepted'), t('dash.err.acceptRequest'))
-  const reject = (request) => act(request, () => rejectProjectRequest(request.id), t('dash.msg.requestRejected'), t('dash.err.rejectRequest'))
-  const withdraw = (request) => {
+  // Rejecting cannot be undone, so it asks first (web confirmReject).
+  const reject = (request) => {
+    Alert.alert(t('dash.contractor.confirmReject'), '', [
+      { text: t('dash.common.cancel'), style: 'cancel' },
+      {
+        text: t('ce.reject'),
+        style: 'destructive',
+        onPress: () => act(request, () => rejectProjectRequest(request.id), t('dash.msg.requestRejected'), t('dash.err.rejectRequest')),
+      },
+    ])
+  }
+    const withdraw = (request) => {
     Alert.alert(t('mobile.dashboard.withdrawTitle'), t('mobile.dashboard.withdrawBody'), [
       { text: t('dash.common.cancel'), style: 'cancel' },
       {
@@ -272,19 +291,13 @@ export default function ContractorRequestsScreen({ navigation }) {
             tabs={[
               { id: 'owner', label: t('dash.contractor.tab.houseOwnerRequests'), count: ownerRequests.length, icon: House },
               { id: 'supplier', label: t('dash.contractor.tab.supplierRequests'), count: supplierRequests.length, icon: Truck },
-                            { id: 'storeManager', label: t('dash.contractor.tab.storeManagerRequests'), count: storeManagerRequests.data?.requests?.length || 0, icon: Warehouse },
             ]}
             active={activeTab}
             onChange={(id) => { setActiveTab(id); setFilter('all') }}
           />
                </Section>
 
-        {activeTab === 'storeManager' ? (
-          <Section>
-            <StoreBuilderRequestsPanel data={storeManagerRequests.data} failed={storeManagerRequests.failed} reload={storeManagerRequests.reload} />
-          </Section>
-        ) : (
-        <>
+      
         <Section>
           <View style={styles.view}>
             {/* Status chips, in the web's colours. */}
@@ -356,7 +369,7 @@ export default function ContractorRequestsScreen({ navigation }) {
                   : ''
                             const busy = busyId === request.id
               if (view === 'table') {
-                // Table row (web board table): counterparty, project, budget, status, action.
+                               // Table row (web board table): counterparty, project, budget, status, action.
                 return (
                   <Pressable key={request.id} onPress={() => setDetailsRequest(request)} style={styles.pressable2}>
                     <View style={styles.view8}>
@@ -372,7 +385,7 @@ export default function ContractorRequestsScreen({ navigation }) {
                           </Text>
                         ) : null}
                       </View>
-                      {flow ? <FlowBadge flow={flow} /> : <RequestStatusBadge category={category} sentLabel={t(isOwnerTab ? 'dash.contractor.status.proposalSent' : 'dash.common.requestSent')} />}
+                      <View style={styles.badgeStack}><RequestStatusBadge category={category} sentLabel={t(isOwnerTab ? 'dash.contractor.status.proposalSent' : 'dash.common.requestSent')} />{flow ? <FlowBadge flow={flow} /> : null}</View>
                     </View>
                     {pendingIncoming || canWithdraw ? (
                       <KeyboardAvoidingView
@@ -409,8 +422,8 @@ export default function ContractorRequestsScreen({ navigation }) {
                         <Text style={styles.text4}>{t(rowNotes[category])}</Text>
                       )}
                     </View>
-                    {flow ? <FlowBadge flow={flow} /> : <RequestStatusBadge category={category} sentLabel={t(isOwnerTab ? 'dash.contractor.status.proposalSent' : 'dash.common.requestSent')} />}
-                  </View>
+                    <View style={styles.badgeStack}><RequestStatusBadge category={category} sentLabel={t(isOwnerTab ? 'dash.contractor.status.proposalSent' : 'dash.common.requestSent')} />{flow ? <FlowBadge flow={flow} /> : null}</View>    
+                                  </View>
 
                   {(isOwnerTab || request.project_id) ? (
                     <Text style={styles.text7} numberOfLines={1}>{request.project_title}</Text>
@@ -466,8 +479,7 @@ export default function ContractorRequestsScreen({ navigation }) {
             })}
                  </PanelState>
         </Section>
-        </>
-        )}
+      
       </DashboardShell>
 
       {/* Quotation box — an owner request is answered with a price. */}
@@ -500,6 +512,10 @@ export default function ContractorRequestsScreen({ navigation }) {
         />
         {Number(quoteAmount) > 0 ? <Text style={styles.text14}>{money(quoteAmount)}</Text> : null}
         {quoteError ? <Text style={styles.text15}>{quoteError}</Text> : null}
+                {/* Under half the owner's budget is likely a typing slip ("200" for 2.3 crore). A note only. */}
+        {quoteFarBelowBudget(quoteAmount, quoteFor?.budget) ? (
+          <Text style={styles.quoteWarning}>{t('dash.contractor.quoteFarBelow', { budget: money(quoteFor.budget) })}</Text>
+        ) : null}
       </KeyboardAvoidingView>
       </SheetModal>
 
@@ -523,17 +539,42 @@ export default function ContractorRequestsScreen({ navigation }) {
     </>
   )
 }
-
+// A supplier's (or builder's) request with no project: who they are, not project
+// fields. Phone and e-mail come from the server only once the request is accepted
+// (web features/requests/components/PartyDetails.jsx).
+function PartyDetails({ request }) {
+  const { t, td } = useLanguage()
+  const category = supplierCategoryLabel(request, t)
+  return (
+    <View>
+      <InfoRow label={partyHeading(request, td)} value={category} strong />
+      {partyDetailRows(request, t, td).map(([label, value]) => <InfoRow key={label} label={label} value={value} />)}
+      {!request.can_view_contact && !request.profile_phone && !request.profile_email ? (
+        <Text style={styles.contactNote}>{t('req.party.contactAfterAccept')}</Text>
+      ) : null}
+    </View>
+  )
+}
 function RequestDetails({ request, variant, award, onAwardChanged }) {
   const { t } = useLanguage()
   const category = categorizeRequest(request)
   const flow = variant === 'owner' ? builderFlowStatus(request, award, t) : null
   const negotiation = variant === 'owner' && hasAssignmentFlow(request)
+    if (isPartyRequest(request)) {
+    return (
+      <View>
+        <View style={styles.view15}>
+          <View style={styles.badgeStack}><RequestStatusBadge category={category} sentLabel={t('dash.common.requestSent')} /></View>
+        </View>
+        <PartyDetails request={request} />
+      </View>
+    )
+  }
   return (
     <View>
       <View style={styles.view15}>
-        {flow ? <FlowBadge flow={flow} /> : <RequestStatusBadge category={category} sentLabel={t(variant === 'owner' ? 'dash.contractor.status.proposalSent' : 'dash.common.requestSent')} />}
-      </View>
+        <View style={styles.badgeStack}><RequestStatusBadge category={category} sentLabel={t(variant === 'owner' ? 'dash.contractor.status.proposalSent' : 'dash.common.requestSent')} />{flow ? <FlowBadge flow={flow} /> : null}</View>
+              </View>
       <InfoRow label={t(variant === 'owner' ? 'dash.contractor.homeowner' : 'role.supplier')} value={request.sender_name} strong />
       <InfoRow label={t('dash.msg.location')} value={request.project_address || request.sender_address || request.project_pincode} />
       {variant === 'owner' ? <InfoRow label={negotiation ? t('dash.common.originalBudget') : t('dash.common.budget')} value={request.budget ? money(request.budget) : ''} /> : null}
@@ -593,6 +634,9 @@ const styles = createStyles((c) => ({
   inputError: { borderColor: '#dc2626' },
   textInput: { height: 42, borderRadius: 12, borderWidth: 1, borderColor: '#9dc5af', backgroundColor: c.card, paddingHorizontal: 10.5, fontSize: 16, fontWeight: '800', color: c.text },
   text14: { marginTop: 3.5, fontSize: 12, lineHeight: 16, fontWeight: '700', color: c.textSecondary },
+    contactNote: { marginTop: 8, fontSize: 11.5, fontWeight: '600', color: c.textMuted },
+  badgeStack: { alignItems: 'flex-end', gap: 4 },
+  quoteWarning: { marginTop: 6, fontSize: 11.5, fontWeight: '800', lineHeight: 16, color: '#92400e' },
   text15: { marginTop: 7, fontSize: 12, lineHeight: 16, fontWeight: '700', color: c.roseTextSoft },
   view15: { marginBottom: 10.5 },
   view16: { marginTop: 10.5 },

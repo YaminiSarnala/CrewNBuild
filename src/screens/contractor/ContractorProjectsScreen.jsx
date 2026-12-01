@@ -42,8 +42,9 @@ import { toast } from '../../components/Toast'
 import {
   PROJECT_CATEGORY_TABS, SITE_ENGINEER_CATEGORY, SUPPLIER_CATEGORY_ORDER, apiErrorText, asList, buildingTypeText,
   completionPercent, completionText, formatDisplayDate, groupProjectsByCategory, money, progressLabel,
-  projectStatusText, scheduleText, scheduleWidth,
+  projectCategory, projectStatusText, scheduleText, scheduleWidth,
 } from '../../utils/builderHelpers'
+import { properPlace } from '../../utils/displayName'
 import { constructionTypeLabel } from '../../utils/roleLabels'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { optionLabel } from '../../i18n/optionKeys'
@@ -112,8 +113,19 @@ function StatusChip({ label, tone = 'brand' }) {
 
 // The builder's project card (web ContractorProjectsTable): owner, area, type,
 // planned dates, Site Engineer assignment, progress and the contract amount.
+// "Gachibowli, Hyderabad - 500032": the address and city (each word with a capital),
+// the city left out when the address already names it (web BuilderProjectViews).
+export function projectPlaceLine(project, t, td = (value) => value) {
+  const place = [project.address, project.project_city].map((part) => properPlace(td(part || ''))).filter(Boolean)
+  const shown = place.length > 1 && place[0].toLowerCase().includes(place[1].toLowerCase()) ? place[0] : place.join(', ')
+  return [shown || t('dash.owner.estimates.locationNotSet'), project.pincode].filter(Boolean).join(' - ')
+}
+
 function ProjectCard({ project, onPress }) {
-  const { t } = useLanguage()
+  const { t, td } = useLanguage()
+  // An active project in the Upcoming tab reads Upcoming, as its tab does.
+  const storedStatus = project.status || 'active'
+  const shownStatus = storedStatus === 'active' && projectCategory(project) === 'upcoming' ? t('ui.status.upcoming') : projectStatusText(storedStatus, t)
   const progress = progressLabel(project, t)
   const barWidth = completionPercent(project) !== null
     ? completionPercent(project)
@@ -127,13 +139,13 @@ function ProjectCard({ project, onPress }) {
         <Text style={styles.text3} numberOfLines={1}>
           {project.project_title || project.title || t('dash.common.project')}
         </Text>
-        <StatusChip label={projectStatusText(project.status || 'active', t)} />
+             <StatusChip label={shownStatus} />
       </View>
       <View style={styles.view3}>
         <MapPin size={12} color={COLORS.slate[400]} />
         <Text style={styles.text4} numberOfLines={1}>
-          {project.address || t('dash.owner.estimates.locationNotSet')}{project.pincode ? ` · ${project.pincode}` : ''}
-        </Text>
+                {projectPlaceLine(project, t, td)}
+                </Text>
       </View>
       <Text style={styles.text5} numberOfLines={1}>
         {[ownerName, t('dash.owner.sqft', { area: project.land_area ?? 0 }), buildingTypeText(project.building_type, t) || null].filter(Boolean).join(' · ')}
@@ -375,8 +387,8 @@ function ProjectDetail({ project, onBack, onProgressSaved, onTeamChanged, naviga
 
       <Text style={styles.text13}>{project.project_title || project.title}</Text>
       <Text style={styles.text14}>
-        {project.address || t('dash.owner.estimates.locationNotSet')}{project.pincode ? ` · ${project.pincode}` : ''}
-      </Text>
+        {projectPlaceLine(project, t)}
+              </Text>
 
       {/* Sub-tab strip — same 4 tabs as web ContractorProjectDetail */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scrollView} contentContainerStyle={{ gap: 6 }}>
@@ -960,11 +972,18 @@ empty={!materialDetails.length}
   )
 }
 
-export default function ContractorProjectsScreen({ navigation }) {
+export default function ContractorProjectsScreen({ navigation, route }) {
   useMarkSectionRead('projects')
   const { t } = useLanguage()
   const [selected, setSelected] = useState(null)
   const [category, setCategory] = useState('current')
+    // The dashboard's Total Projects card opens the first tab that has projects.
+  const requestedTab = route?.params?.tab
+  useEffect(() => {
+    if (!requestedTab) return
+    setCategory(requestedTab)
+    navigation.setParams?.({ tab: undefined })
+  }, [requestedTab, navigation])
   const [refreshing, setRefreshing] = useState(false)
   const projects = useAsyncData(fetchBuilderProjectsWithAssignments, [])
   useLiveRefresh(() => projects.reload())

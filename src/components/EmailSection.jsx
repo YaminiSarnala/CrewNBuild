@@ -114,8 +114,8 @@ export default function EmailSection({ style, invalid = false }) {
           <Text style={[styles.badgeText, { color: badge.fg }]}>{t(badge.key)}</Text>
         </View>
       </View>
-      {!savedEmail ? <Text style={styles.sub}>{t('emailVerify.subtitle')}</Text> : null}
-
+      {/* A verified address says so, instead of asking to add and confirm one (web). */}
+      <Text style={styles.sub}>{t(nothingToVerify ? 'emailVerify.verifiedNote' : 'emailVerify.subtitle')}</Text>
       <Text style={styles.label}>{t('emailVerify.label')}</Text>
       <TextInput
         value={email}

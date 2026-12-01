@@ -253,8 +253,8 @@ export default function EngineerDashboard({ navigation }) {
   const goSuppliers = (tab) => navigation.navigate('EngineerSuppliersTab', tab ? { tab } : undefined)
   const goOpportunities = (tab) => navigation.navigate('EngineerJobsTab', tab ? { tab } : undefined)
   const quickActions = [
-    // A Site Engineer's material is requested from the builder's Store Manager (Store).
-    { id: 'order', tone: TONES.order, icon: ShoppingCart, label: t('owner.quick.order'), hint: t('owner.quick.orderSub'), onPress: () => goSuppliers('store') },
+    // Material is ordered from the project's suppliers: the Product Catalog, with its Cart beside it.
+    { id: 'order', tone: TONES.order, icon: ShoppingCart, label: t('owner.quick.order'), hint: t('owner.quick.orderSub'), onPress: () => goSuppliers('catalog') },
     { id: 'suppliers', tone: TONES.construction, icon: PackageSearch, label: t('dash.eng.viewSuppliers'), hint: t('dash.eng.viewSuppliersSub'), onPress: () => goSuppliers('home') },
     { id: 'opportunities', tone: TONES.buySell, icon: Briefcase, label: t('ui.findOpportunities'), hint: t('dash.eng.findOpportunitiesSub'), onPress: () => goOpportunities() },
   ]

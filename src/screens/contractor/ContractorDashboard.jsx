@@ -165,8 +165,12 @@ export default function ContractorDashboard({ navigation }) {
   const inbox = useBuilderInbox()
   const newClients = inbox.unseenClients || inbox.notificationCounts?.findClients || 0
   const goTab = (name, params) => navigation.navigate(name, params)
-  const goProjects = () => goTab('ContractorProjectsTab')
-  const goRequests = () => goTab('ContractorRequestsTab')
+   const goProjects = (tab) => goTab('ContractorProjectsTab', tab ? { tab } : undefined)
+  const goRequests = (status) => goTab('ContractorRequestsTab', status ? { status } : undefined)
+  // Each card opens its own list (web BuilderAnalyticsSection).
+  const firstProjectsTab = ['current', 'upcoming', 'previous'].find((id) => groups[id]?.length > 0) || 'current'
+  const workStarted = projectList.some((project) => project.work_started === true)
+  const projectsNotStarted = projectList.length > 0 && !workStarted && groups.upcoming.length === projectList.length
 
   const quickActions = [
         // Web tones: border-*-200, bg-*-100/60, a *-100 icon chip and *-700 text.
@@ -231,10 +235,10 @@ export default function ContractorDashboard({ navigation }) {
         {/* The four coloured figure cards, as on the web. */}
         <Section>
           <View style={styles.view4}>
-            <StatCard theme="blue" icon={Layers} title={t('dash.bld.totalProjects')} value={String(projectList.length)} sub={t('dash.bld.currentProjectsSub', { count: groups.current.length })} onPress={goProjects} />
-            <StatCard theme="purple" icon={ClipboardList} title={t('dash.bld.acceptedRequests')} value={String(counts.accepted)} sub={t('dash.contractor.analytics.pendingSub', { count: counts.pending })} onPress={goRequests} />
-            <StatCard theme="green" icon={Send} title={t('dash.bld.proposalsSent')} value={String(counts.sent)} sub={t('dash.contractor.analytics.rejectedSub', { count: counts.rejected })} onPress={goRequests} />
-            <StatCard theme="orange" icon={BarChart3} title={t('dash.bld.averageProgress')} value={averageProgress == null ? t('progress.notAvailable') : formatPercent(averageProgress)} sub={t('dash.contractor.analytics.upcomingSub', { count: groups.upcoming.length })} onPress={goProjects} />
+                      <StatCard theme="blue" icon={Layers} title={t('dash.bld.totalProjects')} value={String(projectList.length)} sub={projectsNotStarted ? t('progress.scheduleNotStarted') : t('dash.bld.currentProjectsSub', { count: groups.current.length })} onPress={() => goProjects(firstProjectsTab)} />
+            <StatCard theme="purple" icon={ClipboardList} title={t('dash.bld.acceptedRequests')} value={String(counts.accepted)} sub={t('dash.contractor.analytics.pendingSub', { count: counts.pending })} onPress={() => goRequests('accepted')} />
+            <StatCard theme="green" icon={Send} title={t('dash.bld.proposalsSent')} value={String(counts.sent)} sub={t('dash.contractor.analytics.rejectedSub', { count: counts.rejected })} onPress={() => goRequests('sent')} />
+            <StatCard theme="orange" icon={BarChart3} title={t('dash.bld.averageProgress')} value={averageProgress == null ? '–' : formatPercent(averageProgress)} sub={averageProgress != null ? t('dash.contractor.analytics.upcomingSub', { count: groups.upcoming.length }) : workStarted ? t('progress.notAvailable') : t('dash.bld.noWorkStarted')} onPress={() => goProjects()} />
           </View>
         </Section>
 
@@ -244,8 +248,8 @@ export default function ContractorDashboard({ navigation }) {
         </Panel>
 
         {/* Projects by Category */}
-                <Panel title={t('dash.bld.projectsByCategory')} action={<ViewAll label={t('dash.bld.viewAll')} onPress={goProjects} />}>
-          {projects.loading && !projectList.length ? (
+                <Panel title={t('dash.bld.projectsByCategory')} action={<ViewAll label={t('dash.bld.viewAll')} onPress={() => goProjects()} />}>
+                            {projects.loading && !projectList.length ? (
             <PanelState loading />
           ) : !projectList.length ? (
             <EmptyPanel title={t('dash.contractor.noAssignedProjects')} body={t('dash.contractor.analytics.noProjectData')} />
@@ -265,8 +269,8 @@ export default function ContractorDashboard({ navigation }) {
         </Panel>
 
         {/* Recent Requests */}
-        <Panel title={t('dash.bld.recentRequests')} action={<ViewAll label={t('dash.bld.viewAll')} onPress={goRequests} />}>
-          {requests.loading && !requestList.length ? (
+        <Panel title={t('dash.bld.recentRequests')} action={<ViewAll label={t('dash.bld.viewAll')} onPress={() => goRequests()} />}>
+                    {requests.loading && !requestList.length ? (
             <PanelState loading />
           ) : !recentRequests.length ? (
             <EmptyPanel title={t('dash.contractor.empty.allTitle')} body={t('dash.contractor.analytics.noRequestData')} />
@@ -304,11 +308,10 @@ export default function ContractorDashboard({ navigation }) {
             ))}
           </View>
         </Panel>
-
         {/* Project Progress */}
-        <Panel title={t('dash.bld.projectProgress')} action={<ViewAll label={t('dash.bld.viewAll')} onPress={goProjects} />}>
+        <Panel title={t('dash.bld.projectProgress')} action={<ViewAll label={t('dash.bld.viewAll')} onPress={() => goProjects()} />}>
           {projects.loading && !projectList.length ? (
-            <PanelState loading />
+                        <PanelState loading />
           ) : !rankedProjects.length ? (
             <EmptyPanel title={t('dash.contractor.noAssignedProjects')} body={t('dash.contractor.analytics.noProgressData')} />
           ) : rankedProjects.map((project) => {
@@ -337,8 +340,8 @@ export default function ContractorDashboard({ navigation }) {
         </Panel>
 
         {/* Requests by Status */}
-        <Panel title={t('dash.bld.requestsByStatus')} action={<ViewAll label={t('dash.bld.viewAll')} onPress={goRequests} />}>
-          {requests.loading && !requestList.length ? (
+        <Panel title={t('dash.bld.requestsByStatus')} action={<ViewAll label={t('dash.bld.viewAll')} onPress={() => goRequests()} />}>
+                    {requests.loading && !requestList.length ? (
             <PanelState loading />
           ) : !totalRequests ? (
             <EmptyPanel title={t('dash.contractor.empty.allTitle')} body={t('dash.contractor.analytics.noRequestData')} />

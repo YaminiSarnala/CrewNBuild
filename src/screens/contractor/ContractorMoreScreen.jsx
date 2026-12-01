@@ -82,7 +82,8 @@ function BuySellSection({ navigation }) {
   if (tab === 'materials') {
     // The existing mobile materials hub, unchanged.
     return (
-      <ShellBackBar extra={<SegmentTabs tabs={buySellTabs} active={tab} onChange={setTab} />}>                <ShopHubScreen
+      <ShellBackBar extra={<SegmentTabs tabs={buySellTabs} active={tab} onChange={setTab} />}> 
+                     <ShopHubScreen
           navigation={navigation}
           loadProjects={fetchOwnerProjects}
           pickCheckoutProject={(list) => list[0] || null}

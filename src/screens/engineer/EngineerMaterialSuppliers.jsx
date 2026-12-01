@@ -20,6 +20,7 @@ import { DEFAULT_SUPPLIER_OFFERING_KEYS, SUPPLIER_CATEGORY_KEYS, SUPPLIER_OFFERI
 import { SheetModal } from '../../components/builder/BuilderUi'
 import { toast } from '../../components/Toast'
 import { PriceTag, SmartImage, StockBadge } from './materialParts'
+import EngineerAddToCart from './EngineerAddToCart'
 import { COLORS } from '../../theme/tokens'
 import { ink, soft } from '../../theme/tint'
 import { createStyles } from '../../theme/createStyles'
@@ -62,8 +63,8 @@ function EmptyState({ icon: Icon, title, hint, action }) {
   )
 }
 
-/** One supplier listing's details, browse only (web BuyerProductCard without the cart). */
-function ProductSheet({ product, supplier, onClose }) {
+/** One supplier listing's details, with Add to cart for the chosen project (web BuyerProductCard). */
+function ProductSheet({ product, supplier, onClose, cartProjectId }) {
   const { t, td } = useLanguage()
   if (!product) return null
   const available = Number(product.quantity || 0)
@@ -83,8 +84,9 @@ function ProductSheet({ product, supplier, onClose }) {
       <View style={{ marginTop: 12 }}>
         <PriceTag price={product.price} discountPercentage={product.discount_percentage} large />
         {product.unit ? <Text style={styles.meta}>{`${t('dash.supplier.per')} ${td(product.unit)}`}</Text> : null}
-        <Text style={[styles.stockLine, { color: ink(outOfStock ? '#be123c' : '#047857') }]}>{outOfStock ? t('dash.supplier.outOfStock') : `${stockText} ${t('shop.inStock')}`}</Text>    
-          </View>
+                <Text style={[styles.stockLine, { color: ink(outOfStock ? '#be123c' : '#047857') }]}>{outOfStock ? t('dash.supplier.outOfStock') : `${stockText} ${t('shop.inStock')}`}</Text>
+        <EngineerAddToCart projectId={cartProjectId} productId={product.id} name={product.name} unit={product.unit} available={available} />
+      </View>
       {product.description ? <Text style={styles.description}>{td(product.description)}</Text> : null}
       <Text style={styles.sectionLabel}>{t('shop.specifications')}</Text>
       <View style={styles.specs}>
@@ -112,8 +114,8 @@ function ProductSheet({ product, supplier, onClose }) {
   )
 }
 
-export default function EngineerMaterialSuppliers({ projects, search, onOpenSupplierTab }) {
-  const { t, td } = useLanguage()
+export default function EngineerMaterialSuppliers({ projects, search, onOpenSupplierTab, cartProjectId }) {
+    const { t, td } = useLanguage()
   const categoryLabel = (value) => {
     const label = optionLabel(t, SUPPLIER_CATEGORY_KEYS, value)
     return label === value ? td(value) : label
@@ -278,8 +280,8 @@ export default function EngineerMaterialSuppliers({ projects, search, onOpenSupp
             </View>
           </View>
         )}
-        <ProductSheet product={viewedProduct} supplier={viewedSupplier} onClose={() => setViewedProduct(null)} />
-      </View>
+        <ProductSheet product={viewedProduct} supplier={viewedSupplier} cartProjectId={cartProjectId} onClose={() => setViewedProduct(null)} /> 
+               </View>
     )
   }
 

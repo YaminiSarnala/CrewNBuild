@@ -35,8 +35,9 @@ import SupplierCategoryScreen from '../screens/auth/SupplierCategoryScreen'
 import EngineerCategoryScreen from '../screens/auth/EngineerCategoryScreen'
 import EngineerSiteLogScreen from '../screens/engineer/EngineerSiteLogScreen'
 import EngineerProfileScreen from '../screens/engineer/EngineerProfileScreen'
-import EngineerStoreRequestsScreen from '../screens/engineer/EngineerStoreRequestsScreen'
-import { engineerCategoryMissing, isStoreManager } from '../utils/engineerProfile'
+import EngineerMaterialStoreScreen from '../screens/engineer/EngineerMaterialStoreScreen'
+import EngineerPurchaseOrdersScreen from '../screens/engineer/EngineerPurchaseOrdersScreen'
+import { engineerCategoryMissing } from '../utils/engineerProfile'
 import SupplierHome from '../screens/supplier/SupplierHome'
 import SupplierProfileScreen from '../screens/supplier/SupplierProfileScreen'
 import SupplierAddProductScreen from '../screens/supplier/SupplierAddProductScreen'
@@ -122,9 +123,8 @@ export default function RootNavigator() {
   // Signed in = the server confirmed an account (no login token is returned any more).
   const signedIn = Boolean(user)
   // Every role has its dashboard (src/config/modules.js); Supplier decides per kind.
-  // A Store Manager (an ENGINEER with that category) has its own dashboard on the
-  // web; on the phone it shows Coming soon until that module is built.
-  const dashboard = (isRoleLive(user?.role || 'OWNER') && !isStoreManager(user)) || user?.role === 'SUPPLIER'    ? DASHBOARD_BY_ROLE[user?.role] || DASHBOARD_BY_ROLE.OWNER
+  // (The Store Manager role was removed: every engineer opens the Engineer dashboard.)
+  const dashboard = isRoleLive(user?.role || 'OWNER') || user?.role === 'SUPPLIER' ? DASHBOARD_BY_ROLE[user?.role] || DASHBOARD_BY_ROLE.OWNER
     : { name: 'ComingSoonRole', component: ComingSoonRoleScreen }
 
   return (
@@ -169,8 +169,10 @@ export default function RootNavigator() {
               <>
                 <Stack.Screen name="EngineerSiteLog" component={EngineerSiteLogScreen} />
                 <Stack.Screen name="EngineerProfile" component={EngineerProfileScreen} />
-                                <Stack.Screen name="EngineerStoreRequests" component={EngineerStoreRequestsScreen} />
-              </>
+                {/* Site Engineer only (web /engineer/store and /engineer/orders). */}
+                <Stack.Screen name="EngineerMaterialStore" component={EngineerMaterialStoreScreen} />
+                <Stack.Screen name="EngineerPurchaseOrders" component={EngineerPurchaseOrdersScreen} />
+                              </>
             )}
             {user?.role === 'SUPPLIER' && (
               <>
