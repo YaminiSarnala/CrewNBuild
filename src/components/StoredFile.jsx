@@ -21,7 +21,7 @@ import { Image } from 'expo-image'
 import { X } from 'lucide-react-native'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
-import { API_BASE_URL, getCachedAuth, imageSource, imageUrl } from '../api/client'
+import { API_BASE_URL, getCachedAuth, imageSource, imageUrl, sessionHeaders } from '../api/client'
 import { toast } from './Toast'
 import { createStyles } from '../theme/createStyles'
 
@@ -61,7 +61,7 @@ async function openDocument(path) {
   const extension = (name.split('.').pop() || '').toLowerCase()
   const target = new File(Paths.cache, `${Date.now()}-${name}`)
   const file = await File.downloadFileAsync(url, target, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: sessionHeaders(token),
     idempotent: true,
   })
   if (!(await Sharing.isAvailableAsync())) throw new Error('sharing unavailable')

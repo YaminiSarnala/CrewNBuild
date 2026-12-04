@@ -1,11 +1,14 @@
 // The Help Center — port of the web pages/contractor/supportModals.jsx
 // HelpCenterModal (the Site Engineer's account menu: Help & Feedback). The same
-// questions and answers, one open at a time, and the support address.
+// questions and answers, one open at a time, a search box, the support address
+// and Contact support (web features/support/components/SupportModals.jsx).
 import { useState } from 'react'
-import { View, Text, Pressable } from 'react-native'
-import { ChevronDown } from 'lucide-react-native'
+import { View, Text, Pressable, Linking } from 'react-native'
+import { ChevronDown, LifeBuoy } from 'lucide-react-native'
 import { useLanguage } from '../i18n/LanguageContext'
-import { SheetModal } from './builder/BuilderUi'
+import { ActionButton, SearchBox, SheetModal } from './builder/BuilderUi'
+
+const SUPPORT_EMAIL = 'support@crewnbuild.com'
 import { COLORS } from '../theme/tokens'
 import { createStyles } from '../theme/createStyles'
 
@@ -15,16 +18,19 @@ export const HELP_FAQ_KEYS = [
   { id: 'findClients', question: 'help.q.findClients', answer: 'ui.contractor.helpAnswerFindClients' },
   { id: 'requests', question: 'help.q.requests', answer: 'ui.contractor.helpAnswerRequests' },
   { id: 'trackSites', question: 'help.q.trackSites', answer: 'ui.contractor.helpAnswerTrackSites' },
-  { id: 'escrow', question: 'help.q.escrow', answer: 'ui.contractor.helpAnswerEscrow' },
-  { id: 'verifyDocuments', question: 'help.q.verifyDocuments', answer: 'ui.contractor.helpAnswerVerifyDocuments' },
+  // (The escrow question was removed: the Terms say payments are not held or released.)
+    { id: 'verifyDocuments', question: 'help.q.v÷erifyDocuments', answer: 'ui.contractor.helpAnswerVerifyDocuments' },
 ]
 
 export default function HelpCenterSheet({ visible, onClose }) {
   const { t } = useLanguage()
   const [openIndex, setOpenIndex] = useState(0)
+  const [search, setSearch] = useState('')
+  const needle = search.trim().toLowerCase()
   const faqs = [
-    ...HELP_FAQ_KEYS.map((faq) => ({ question: t(faq.question), answer: t(faq.answer) })),
-    { question: t('help.stillNeedHelp'), answer: t('help.supportContact') },
+    ...HELP_FAQ_KEYS.map((faq) => ({ question: t(faq.question), answer: t(faq.answer) }))
+      .filter((faq) => !needle || `${faq.question} ${faq.answer}`.toLowerCase().includes(needle)),
+    { question: t('help.stillNeedHelp'), answer: t('help.supportContact', { email: SUPPORT_EMAIL }) },
   ]
   return (
     <SheetModal
@@ -34,12 +40,16 @@ export default function HelpCenterSheet({ visible, onClose }) {
       subtitle={t('help.subtitle')}
       onClose={onClose}
       footer={(
-        <Text style={styles.footer}>
-          {`${t('ui.contractor.helpFooterBefore')} `}<Text style={styles.email}>support@crewnbuild.com</Text>{` ${t('ui.contractor.helpFooterAfter')}`}
-        </Text>
+               <View style={{ gap: 10 }}>
+          <Text style={styles.footer}>
+            {`${t('ui.contractor.helpFooterBefore')} `}<Text style={styles.email}>{SUPPORT_EMAIL}</Text>{` ${t('ui.contractor.helpFooterAfter')}`}
+          </Text>
+          <ActionButton icon={LifeBuoy} label={t('help.contactSupport')} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() => {})} />
+        </View>
       )}
     >
       <View style={{ gap: 8 }}>
+                <SearchBox value={search} onChangeText={(value) => { setSearch(value); setOpenIndex(value.trim() ? -1 : 0) }} placeholder={t('help.searchPh')} />
         {faqs.map((faq, index) => {
           const open = openIndex === index
           return (

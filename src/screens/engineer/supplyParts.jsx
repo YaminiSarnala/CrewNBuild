@@ -6,7 +6,7 @@ import { View, Text, TextInput, Pressable, Alert, ActivityIndicator } from 'reac
 import { Image } from 'expo-image'
 import { ImageOff } from 'lucide-react-native'
 import { useLanguage } from '../../i18n/LanguageContext'
-import { imageUrl } from '../../api/client'
+import { imageSource } from '../../api/client'
 import { fetchEquipmentUsage, supplyErrorMessage } from '../../api/siteResources'
 import { RATE_UNITS, allowsBuy, allowsRent, kindLabel } from '../../api/supply'
 import { formatCalendarDate } from '../../utils/formatters'
@@ -162,8 +162,7 @@ export function LaborRecordsList({ records }) {
 export function EquipmentImage({ src, style }) {
   const [broken, setBroken] = useState(false)
   if (!src || broken) return <View style={[styles.imageEmpty, style]}><ImageOff size={22} color={COLORS.slate[300]} /></View>
-  return <Image source={{ uri: imageUrl(src) }} style={[styles.image, style]} contentFit="contain" onError={() => setBroken(true)} />
-}
+  return <Image source={imageSource(src)} style={[styles.image, style]} contentFit="contain" onError={() => setBroken(true)} />}
 
 /** The item's rental rates and sale price, as stored. */
 export function EquipmentPrices({ item, money }) {

@@ -529,7 +529,8 @@ function CameraViewer({ devices, projectTitle }) {
                       </View>
                     </View>
                     <View style={[styles.view20, { gap: 8 }]}>
-                      <QualitySelector channel={channel} value={qualityOf(channel)} onChange={(variant) => chooseQuality(channel.id, variant)} hdLocked={hdLocked} onHdLocked={explainHd} />                      <StatusPill state={pillState} />
+                      <QualitySelector channel={channel} value={qualityOf(channel)} onChange={(variant) => chooseQuality(channel.id, variant)} hdLocked={hdLocked} onHdLocked={explainHd} />     
+                                         <StatusPill state={pillState} />
                       <Pressable
                         onPress={() => { setActiveState('connecting'); setActiveChannelId(channel.id) }}
                         disabled={!available || isActive}

@@ -11,5 +11,10 @@ export const updateCartItem = async (itemId, quantity) => (await apiClient.patch
 export const removeCartItem = async (itemId) => (await apiClient.delete(`/cart/items/${itemId}`)).data
 export const clearCart = async (projectId) =>
   (await apiClient.delete('/cart', { params: projectId ? { project_id: projectId } : {} })).data
-export const checkoutCart = async (projectId, supplierId) =>
-  (await apiClient.post('/cart/checkout', { project_id: projectId, supplier_id: supplierId })).data
+// `requestKey` (a UUID, Site Engineer only): the same key on a retry never orders twice.
+export const checkoutCart = async (projectId, supplierId, requestKey) =>
+  (await apiClient.post('/cart/checkout', {
+    project_id: projectId,
+    supplier_id: supplierId,
+    ...(requestKey ? { request_key: requestKey } : {}),
+  })).data

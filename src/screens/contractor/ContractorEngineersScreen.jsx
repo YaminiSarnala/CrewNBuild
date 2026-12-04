@@ -20,8 +20,8 @@ import { useLiveRefresh } from '../../hooks/useLiveRefresh'
 import { View, Text, Pressable, TextInput, Alert, Share, ScrollView } from 'react-native'
 import { useSelector } from 'react-redux'
 import { Check, X, Send, Users, Search, Truck, Clock, Share2, UserRound, LayoutGrid, List } from 'lucide-react-native'
-import { Image } from 'expo-image'
-import { userAvatarSource } from '../../utils/avatars'
+import PersonAvatar from '../../components/PersonAvatar'
+import { properName } from '../../utils/displayName'
 import DashboardShell, { PanelState, useAsyncData } from '../../components/DashboardShell'
 import {
   fetchEngineerTeam,
@@ -42,6 +42,12 @@ import {
   ActionButton, InfoRow, LabeledInput, Notice, SearchBox, Section, SegmentTabs, SheetModal, Badge, SelectChip, ViewToggle,} from '../../components/builder/BuilderUi'
 import { toast } from '../../components/Toast'
 import { SITE_ENGINEER_CATEGORY, apiErrorText, asList, projectStatusText, takenProjectIdsFor } from '../../utils/builderHelpers'
+
+// "5 Years", or "Fresher" for none (web BuilderTeamSections experienceText).
+const experienceText = (years, t) => (Number(years) > 0 ? t('ce.yearsCount', { years }) : t('ce.fresher'))
+const experienceShort = (years, t) => (Number(years) > 0 ? t('ui.contractor.yearsShort', { years }) : t('ce.fresher'))
+// A person's or store's name with first letters in capital (stored names unchanged).
+const personName = (person, fallback = '') => properName(person?.name || person?.full_name || fallback)
 import { COLORS } from '../../theme/tokens'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { userCountry } from '../../utils/countryConfig'
@@ -127,6 +133,12 @@ export default function ContractorEngineersScreen({ navigation }) {
   const invitations = asList(team.data?.invitations)
   const outgoing = asList(team.data?.outgoing_requests)
   const projectList = asList(projects.data, 'projects', 'items')
+    // "Assigned to 2 of 3 projects" / "Assigned to all projects" for a supplier card.
+  const coverageText = (supplier) => {
+    const taken = takenProjectIdsFor({ supplier, projectList, contractorSuppliers: supplierList })
+    const assigned = projectList.filter((project) => taken.has(String(project.id))).length
+    return assigned >= projectList.length ? t('ce.assignedAllProjects') : t('ce.assignedNofM', { count: assigned, total: projectList.length })
+  }
   const supplierList = asList(suppliers.data, 'suppliers', 'items')
 
   // Find Site Engineers
@@ -479,11 +491,11 @@ export default function ContractorEngineersScreen({ navigation }) {
                 if (teamView === 'list') {
                   return (
                     <Pressable key={engineer.user_id} onPress={() => setEngineerProfile(engineer)} style={styles.pressable}>
-                      <Image source={userAvatarSource(engineer, 'ENGINEER')} style={{ width: 36, height: 36, borderRadius: 18 }} contentFit="cover" />
+                                    <PersonAvatar person={engineer} size={36} />
                       <View style={styles.actionButton}>
-                        <Text style={styles.text3} numberOfLines={1}>{engineer.name || engineer.full_name}</Text>
+                        <Text style={styles.text3} numberOfLines={1}>{personName(engineer)}</Text>
                         <Text style={styles.text4} numberOfLines={1}>
-                          {[engineer.pincode, t('ce.yearsCount', { years: engineer.experience_years || 0 }), `${t('ce.filter.projects')}: ${engineer.project_count ?? assigned.length}`].filter(Boolean).join(' · ')}
+                          {[engineer.pincode, experienceText(engineer.experience_years, t), `${t('ce.filter.projects')}: ${engineer.project_count ?? assigned.length}`].filter(Boolean).join(' · ')}
                         </Text>
                       </View>
                       {busy ? <Badge label={t('ce.busy')} bg="#fffbeb" fg="#92400e" /> : <Badge label={t('ce.active')} bg="#ecfdf5" fg="#047857" />}
@@ -496,9 +508,9 @@ export default function ContractorEngineersScreen({ navigation }) {
                       <View style={{ width: 5, backgroundColor: busy ? '#f59e0b' : '#10b981' }} />
                       <View style={styles.view4}>
                         <View style={styles.view5}>
-                          <Image source={userAvatarSource(engineer, 'ENGINEER')} style={{ width: 44, height: 44, borderRadius: 22 }} contentFit="cover" />
+                                              <PersonAvatar person={engineer} size={44} />
                           <View style={styles.actionButton}>
-                            <Text style={styles.text5} numberOfLines={1}>{engineer.name || engineer.full_name}</Text>
+                            <Text style={styles.text5} numberOfLines={1}>{personName(engineer)}</Text>
                             <Text style={styles.text6}>{engineerCategory(t, engineer.specialization || engineer.category)}</Text>
                           </View>
                           {busy ? <Badge label={t('ce.busy')} bg="#fffbeb" fg="#92400e" /> : <Badge label={t('ce.active')} bg="#ecfdf5" fg="#047857" />}
@@ -506,8 +518,8 @@ export default function ContractorEngineersScreen({ navigation }) {
                         <View style={styles.view6}>
                           {[
                             [engineer.pincode || '—', area || t('ce.col.location')],
-                            [String(engineer.experience_years || 0), t('ce.filter.experience')],
-                            [String(engineer.project_count ?? assigned.length), t('ce.filter.projects')],
+                            [Number(engineer.experience_years) > 0 ? String(engineer.experience_years) : t('ce.fresher'), t('ce.filter.experience')],
+                                                        [String(engineer.project_count ?? assigned.length), t('ce.filter.projects')],
                           ].map(([value, label]) => (
                             <View key={label} style={styles.view7}>
                               <Text style={styles.text7} numberOfLines={1}>{value}</Text>
@@ -544,8 +556,8 @@ export default function ContractorEngineersScreen({ navigation }) {
                   const sent = sentIds.has(id)
                   return (
                     <Card key={id} onPress={() => setEngineerProfile(engineer)}>
-                      <Text style={styles.text5} numberOfLines={1}>{engineer.name || engineer.full_name}</Text>
-                      <Meta items={[engineerCategory(t, engineer.specialization), engineer.pincode, t('ui.contractor.yearsShort', { years: engineer.experience_years || 0 }), t('ui.contractor.projectsWithCount', { count: engineer.project_count || 0 })]} />
+                                         <Text style={styles.text5} numberOfLines={1}>{personName(engineer)}</Text>
+                      <Meta items={[engineerCategory(t, engineer.specialization), engineer.pincode, experienceShort(engineer.experience_years, t), t('ui.contractor.projectsWithCount', { count: engineer.project_count || 0 })]} />
                       <ActionButton
                         small
                         icon={Send}
@@ -570,10 +582,11 @@ export default function ContractorEngineersScreen({ navigation }) {
                 return (
                   <Card key={supplier.user_id || supplier.id} onPress={() => openSupplierProfile(supplier)}>
                     <Text style={styles.text11}>{supplier.supplier_category ? optionLabel(t, SUPPLIER_TYPE_KEYS, supplier.supplier_category) : t('role.supplier')}</Text>
-                    <Text style={styles.text12} numberOfLines={1}>{supplier.store_name || supplier.name || t('role.supplier')}</Text>
+                                 <Text style={styles.text12} numberOfLines={1}>{properName(supplier.store_name || supplier.name) || t('role.supplier')}</Text>
                     <Meta items={[(supplier.categories || []).map((category) => optionLabel(t, SUPPLIER_CATEGORY_KEYS, category)).join(', '), supplier.pincode, t('dash.owner.supplierModal.rating', { rating: Number(supplier.rating || 0).toFixed(1) })]} />
-                    {assignments.length ? (
-                      <Text style={styles.text13} numberOfLines={2}>{t('ui.projects')}: {assignments.map((row) => row.project_title).join(', ')}</Text>
+                    {/* How many of this builder's projects the supplier is on (web assignmentCoverage). */}
+                    {projectList.length ? (
+                      <Text style={styles.text13} numberOfLines={2}>{coverageText(supplier)}{assignments.length ? ` — ${assignments.map((row) => row.project_title).join(', ')}` : ''}</Text>
                     ) : null}
                     <View style={styles.view6}>
                       <ActionButton small label={t('ce.assignProject')} tone="brandOutline" onPress={() => setSupplierAssignTarget(supplier)} style={styles.actionButton} />
@@ -595,8 +608,8 @@ export default function ContractorEngineersScreen({ navigation }) {
               {joinShown.length ? <Text style={styles.text14}>{t('ce.pendingJoinRequests')}</Text> : null}
               {joinShown.map((engineer) => (
                 <Card key={engineer.relationship_id || engineer.user_id}>
-                  <Text style={styles.text5}>{engineer.name || engineer.full_name}</Text>
-                  <Meta items={[engineerCategory(t, engineer.specialization || engineer.category), engineer.pincode, t('ui.contractor.yearsShort', { years: engineer.experience_years || 0 })]} />
+                                 <Text style={styles.text5}>{personName(engineer)}</Text>
+                  <Meta items={[engineerCategory(t, engineer.specialization || engineer.category), engineer.pincode, experienceShort(engineer.experience_years, t)]} />
                   <View style={styles.view6}>
                     <ActionButton small tone="danger" icon={X} label={t('ce.reject')} disabled={busy} onPress={() => respond(engineer.relationship_id, 'REJECT')} style={styles.actionButton} />
                     <ActionButton small icon={Check} label={t('ce.accept')} disabled={busy} onPress={() => respond(engineer.relationship_id, 'ACCEPT')} style={styles.actionButton} />
@@ -633,8 +646,8 @@ export default function ContractorEngineersScreen({ navigation }) {
             <InfoRow label={t('dash.supplier.category')} value={engineerProfile.specialization || engineerProfile.category ? engineerCategory(t, engineerProfile.specialization || engineerProfile.category) : ''} />
             <InfoRow label={t('ps.pincode')} value={engineerProfile.pincode} />
             <InfoRow label={t('ps.address')} value={engineerProfile.address} />
-            <InfoRow label={t('ce.experience')} value={t('ce.yearsCount', { years: engineerProfile.experience_years || 0 })} />
-            <InfoRow label={t('ui.projects')} value={engineerProfile.project_count ?? (engineerProfile.assigned_projects || []).length} />
+            <InfoRow label={t('ce.experience')} value={experienceText(engineerProfile.experience_years, t)} />
+                        <InfoRow label={t('ui.projects')} value={engineerProfile.project_count ?? (engineerProfile.assigned_projects || []).length} />
             {engineerProfile.qualification ? <InfoRow label={t('ps.eng.qualification')} value={engineerProfile.qualification} /> : null}
             {engineerProfile.phone ? <InfoRow label={t('ps.phoneShort')} value={engineerProfile.phone} /> : null}
             {engineerProfile.email ? <InfoRow label={t('ps.email')} value={engineerProfile.email} /> : null}

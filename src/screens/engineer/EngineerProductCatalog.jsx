@@ -14,6 +14,7 @@ import { fetchCatalogCategories, fetchCatalogProduct, fetchCatalogProducts, sear
 import { bestOffer, discountedPrice } from '../../utils/orderHelpers'
 import { fetchMaterialSuppliers } from './EngineerMaterialSuppliers'
 import { PriceTag, SmartImage, StockBadge } from './materialParts'
+import EngineerAddToCart from './EngineerAddToCart'
 import { COLORS } from '../../theme/tokens'
 import { ink, soft, surface } from '../../theme/tint'
 import { createStyles } from '../../theme/createStyles'
@@ -70,8 +71,8 @@ function Fold({ title, open: initiallyOpen = false, children }) {
 const NotAdded = () => <Text style={styles.faint}>Not added yet.</Text>
 
 /** One master product with every supplier's offer (web ProductDetailView). */
-function ProductDetail({ product, offers, related, relatedPrice, onBack, onOpenProduct }) {
-  const [imageIndex, setImageIndex] = useState(0)
+function ProductDetail({ product, offers, related, relatedPrice, onBack, onOpenProduct, cartProjectId }) {
+    const [imageIndex, setImageIndex] = useState(0)
   useEffect(() => { setImageIndex(0) }, [product?.id])
   if (!product) {
     return (
@@ -137,8 +138,11 @@ function ProductDetail({ product, offers, related, relatedPrice, onBack, onOpenP
                   <Text style={styles.bulk}>{offer.bulk_pricing.map((tier) => `${Number(tier.min_quantity)}+ @ ${tier.unit_price}`).join(' · ')}</Text>
                 ) : null}
               </View>
-              <PriceTag price={offer.price} discountPercentage={offer.discount_percentage} />
-            </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <PriceTag price={offer.price} discountPercentage={offer.discount_percentage} />
+                <EngineerAddToCart compact projectId={cartProjectId} productId={offer.id} name={product.name} unit={offer.unit || unitName} available={offer.stock_status === 'OUT_OF_STOCK' ? 0 : Number(offer.quantity || 0)} />
+              </View>
+                          </View>
           ))}
         </View>
       ) : null}
@@ -185,7 +189,8 @@ function ProductDetail({ product, offers, related, relatedPrice, onBack, onOpenP
   )
 }
 
-export default function EngineerProductCatalog({ projects }) {
+export default function EngineerProductCatalog({ projects, cartProjectId }) {
+  const { t } = useLanguage()
   const projectKey = projects.map((project) => project.id).join(',')
   const [categories, setCategories] = useState([])
   const [selectedCategoryId, setSelectedCategoryId] = useState(null)
@@ -283,6 +288,7 @@ export default function EngineerProductCatalog({ projects }) {
           relatedPrice={cheapest}
           onBack={() => { setSelectedProductId(null); setSelectedProduct(null) }}
           onOpenProduct={openProduct}
+                    cartProjectId={cartProjectId}
         />
       </View>
     )
@@ -295,6 +301,8 @@ export default function EngineerProductCatalog({ projects }) {
         <TextInput value={query} onChangeText={setQuery} placeholder="Search cement, UltraTech, ACC…" placeholderTextColor={COLORS.slate[400]} style={styles.searchInput} />
         {query ? <Pressable onPress={() => setQuery('')} hitSlop={8}><X size={15} color={COLORS.slate[500]} /></Pressable> : null}
       </View>
+            {/* No supplier assigned to the engineer's projects yet: nothing can be ordered (web shop.engineer.noSupplier). */}
+      {offersLoaded && !error && !offers.length ? <Text style={[styles.hintText, { paddingHorizontal: 4 }]}>{t('shop.engineer.noSupplier')}</Text> : null}
       {query.trim() ? (
         <View style={styles.results}>
           {searching ? <ActivityIndicator size="small" color={COLORS.brand[700]} style={{ margin: 10 }} /> : null}
@@ -318,8 +326,8 @@ export default function EngineerProductCatalog({ projects }) {
           {categories.map((category) => {
             const on = category.id === selectedCategoryId
             return (
-              <Pressable key={category.id} onPress={() => { setSelectedCategoryId(Number(category.id)); setSelectedProductId(null) }} style={styles.circleItem}>
-                <View style={[styles.circle, on ? styles.circleOn : null]}>
+              <Pressable key={category.id} onPress={() => { setSelectedCategoryId(category.id); setSelectedProductId(null) }} style={styles.circleItem}>
+                                <View style={[styles.circle, on ? styles.circleOn : null]}>
                   <SmartImage src={category.image_url} style={styles.circleImage} contentFit="cover" iconSize={18} />
                 </View>
                 <Text style={[styles.circleText, on ? styles.circleTextOn : null]} numberOfLines={2}>{category.name}</Text>

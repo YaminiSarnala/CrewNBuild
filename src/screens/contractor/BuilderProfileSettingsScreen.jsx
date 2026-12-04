@@ -39,6 +39,10 @@ import { usePincodeAreaLookup } from '../../hooks/usePincodeAreaLookup'
 import { userCountry } from '../../utils/countryConfig'
 import { builderFieldErrors, digitsOf, fieldErrorsFrom, isIndia } from '../../utils/profileValidation'
 
+// GSTIN 36ABCDE1234F1Z5 and PAN ABCDE1234F (web BuilderProfileSettings).
+const GSTIN_PATTERN = /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/
+const PAN_PATTERN = /^[A-Z]{5}\d{4}[A-Z]$/
+
 // Same option lists as web pages/auth/profileConstants.js. Stored values are
 // these English strings; anything else a builder saved is kept as it is.
 // Only the displayed label is translated (optionKeys), as on the web.
@@ -167,6 +171,12 @@ export default function BuilderProfileSettingsScreen({ navigation }) {
     // profile, so saving from an empty form would blank every hidden field.
     if (!profile) { toast.error(t('mobile.account.settings.notLoadedSave')); return }
     const localErrors = builderFieldErrors(form, country)
+        // GSTIN and PAN formats (web BuilderProfileSettings). Only a value typed now is
+    // checked: an older one never blocks another change.
+    const gstin = String(form.gstin || '').trim().toUpperCase()
+    const pan = String(form.pan || '').trim().toUpperCase()
+    if (gstin && gstin !== String(profile.gstin || '').toUpperCase() && !GSTIN_PATTERN.test(gstin)) localErrors.gstin = t('cp.val.gstinFormat')
+    if (pan && pan !== String(profile.pan || '').toUpperCase() && !PAN_PATTERN.test(pan)) localErrors.pan = t('cp.val.panFormat')
     // The web's rule: every portfolio project needs a title.
     if ((form.completed_project_details || []).some((project) => !String(project?.title || '').trim())) {
       localErrors.completed_project_details = t('cps.portfolio.titleRequired')
@@ -378,8 +388,8 @@ export default function BuilderProfileSettingsScreen({ navigation }) {
           <Text style={styles.text8}>{t('cps.insuranceAvailable')}</Text>
           <Switch value={form.insurance_available} onValueChange={(value) => update('insurance_available', value)} trackColor={{ true: COLORS.brand[500] }} />
         </View>
-        <LabeledInput label={`${t('ps.eng.about')} *`} value={form.about} onChangeText={(value) => update('about', value)} multiline maxLength={2000} error={errors.about} />
-      </Panel>
+        <LabeledInput label={`${t('ps.eng.about')} *`} hint={t('cps.aboutHint')} value={form.about} onChangeText={(value) => update('about', value)} multiline maxLength={2000} error={errors.about} />
+                </Panel>
 
       <Panel title={t('cps.servicesWork')}>
         <ChipPicker label={`${t('ps.con.servicesOffered')} *`} options={SERVICE_OPTIONS} labelKeys={SERVICE_OPTION_KEYS} value={form.services_offered} onChange={(value) => update('services_offered', value)} />

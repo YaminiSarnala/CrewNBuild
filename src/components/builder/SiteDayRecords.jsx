@@ -23,7 +23,7 @@ import {
   fetchEquipmentUsage, fetchLaborDailyRecords, fetchProjectEquipmentRequests, fetchProjectLaborRequests,
 } from '../../api/siteResources'
 import { fetchCostAdjustments, saveCostAdjustment } from '../../api/subscription'
-import { imageUrl } from '../../api/client'
+import { imageSource, imageUrl } from '../../api/client'
 import useBuilderSubscription from '../../hooks/useBuilderSubscription'
 import { formatMoney } from '../../utils/countryConfig'
 import { formatDisplayDate, todayCalendarDate, apiErrorText } from '../../utils/builderHelpers'
@@ -522,8 +522,8 @@ export default function SiteDayRecords({ project, onViewPlans }) {
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                     {photos.map((photo, index) => (
                       <Pressable key={photo.id || photo.image_url || index} onPress={() => setViewer(photo)} style={styles.pressable2}>
-                        <Image source={{ uri: imageUrl(photo.image_url) }} style={{ width: 120, height: 96 }} contentFit="cover" />
-                      </Pressable>
+                        <Image source={imageSource(photo.image_url)} style={{ width: 120, height: 96 }} contentFit="cover" />
+                                              </Pressable>
                     ))}
                   </ScrollView>
                 </View>
@@ -622,8 +622,8 @@ export default function SiteDayRecords({ project, onViewPlans }) {
           <Pressable onPress={() => setViewer(null)} accessibilityLabel={t('dash.common.close')} style={styles.pressable4}>
             <X size={20} color="#fff" />
           </Pressable>
-          {viewer ? <Image source={{ uri: imageUrl(viewer.image_url) }} style={{ width: '100%', height: '75%' }} contentFit="contain" /> : null}
-        </View>
+          {viewer ? <Image source={imageSource(viewer.image_url)} style={{ width: '100%', height: '75%' }} contentFit="contain" /> : null}
+                  </View>
       </Modal>
       <Modal visible={!!videoViewer} transparent animationType="fade" onRequestClose={() => setVideoViewer(null)}>
         <View style={styles.view15}>

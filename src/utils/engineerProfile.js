@@ -1,7 +1,11 @@
 // Engineer categories and the account checks that depend on them (web
 // pages/auth/profileConstants.js + profileHelpers.js). The stored value is the
 // English category; only what is shown is translated, through the label keys.
+// The Store Manager category was removed from the product (web, 16 Nov 2026):
+// Site Engineers now order straight from the project's suppliers. The constant
+// stays only so an old saved value is still recognised (and never offered).
 export const STORE_MANAGER_CATEGORY = 'Store Manager'
+export const SITE_ENGINEER_CATEGORY = 'Site Engineer'
 
 export const ENGINEER_CATEGORY_OPTIONS = [
   'Site Engineer',
@@ -18,7 +22,7 @@ export const ENGINEER_CATEGORY_OPTIONS = [
   'Safety',
   'Construction Safety',
   'Finishing / Painter',
-  STORE_MANAGER_CATEGORY,
+ 
 ]
 
 export const ENGINEER_CATEGORY_LABEL_KEYS = {
@@ -47,22 +51,22 @@ export function engineerCategoryLabel(category, t, td = (value) => value) {
 export function isStoreManagerCategory(category) {
   return String(category || '').trim().toLowerCase() === STORE_MANAGER_CATEGORY.toLowerCase()
 }
-
-/** An ENGINEER whose category is Store Manager opens the Store Manager dashboard. */
-export function isStoreManager(user) {
-  return user?.role === 'ENGINEER' && isStoreManagerCategory(user?.engineer_profile?.specialization)
+/** There is no Store Manager dashboard any more: every engineer opens the Engineer one. */
+export function isStoreManager() {
+  return false
 }
 
-/**
- * The categories the profile form offers. A Store Manager keeps their category;
- * an engineer with another saved category cannot switch to Store Manager.
- */
+/** A Site Engineer (category) orders through the cart and has Store and Orders (web accessRole SITE_ENGINEER). */
+export function isSiteEngineer(user) {
+  return user?.role === 'ENGINEER'
+    && String(user?.engineer_profile?.specialization || '').trim().toLowerCase() === SITE_ENGINEER_CATEGORY.toLowerCase()
+}
+
+/** The categories the profile form offers (never Store Manager). */
 export function engineerCategoryChoices(savedCategory, currentCategory) {
-  const saved = String(savedCategory || '').trim()
-  if (isStoreManagerCategory(saved)) return [saved]
-  const choices = saved ? ENGINEER_CATEGORY_OPTIONS.filter((category) => !isStoreManagerCategory(category)) : ENGINEER_CATEGORY_OPTIONS
+  const choices = ENGINEER_CATEGORY_OPTIONS
   const current = String(currentCategory || '').trim()
-  return current && !choices.includes(current) ? [...choices, current] : choices
+  return current && !choices.includes(current) && !isStoreManagerCategory(current) ? [...choices, current] : choices
 }
 
 /** A new engineer chooses a category before the pincode step (web engineerCategoryMissing). */

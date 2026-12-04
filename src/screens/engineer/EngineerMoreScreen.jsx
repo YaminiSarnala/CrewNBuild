@@ -4,13 +4,15 @@
 // Labels use the web keys (ui.*, dash.engineer.*).
 import { useState } from 'react'
 import { View, Text, Pressable } from 'react-native'
-import { Bell, Boxes, CalendarDays, Camera, ChevronRight, ClipboardList, LifeBuoy, MessageCircle, Settings } from 'lucide-react-native'
+import { Bell, CalendarDays, Camera, ChevronRight, ClipboardList, LifeBuoy, MessageCircle, Settings, ShoppingBag, Store } from 'lucide-react-native'
+import { useSelector } from 'react-redux'
 import DashboardShell, { useAsyncData } from '../../components/DashboardShell'
 import { Section, SheetModal } from '../../components/builder/BuilderUi'
 import HelpCenterSheet from '../../components/HelpCenterSheet'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { useNotifications } from '../../notifications/NotificationsContext'
 import { fetchEngineerProjects } from '../../api/engineers'
+import { isSiteEngineer } from '../../utils/engineerProfile'
 import { COLORS } from '../../theme/tokens'
 import { ink, line, soft } from '../../theme/tint'
 import { createStyles } from '../../theme/createStyles'
@@ -28,6 +30,9 @@ const TONES = {
 export default function EngineerMoreScreen({ navigation }) {
   const { t, td } = useLanguage()
   const { unreadCount, unreadMessages } = useNotifications()
+    const user = useSelector((state) => state.auth.user)
+  // A Site Engineer has Store and Orders of their own (web /engineer/store, /engineer/orders).
+  const siteEngineer = isSiteEngineer(user)
   const projects = useAsyncData(fetchEngineerProjects, [])
   const projectList = Array.isArray(projects.data) ? projects.data : []
   const [pickCamera, setPickCamera] = useState(false)
@@ -46,8 +51,11 @@ export default function EngineerMoreScreen({ navigation }) {
     // The web top bar's Calendar (the site log) and the Daily Logs list.
     { id: 'calendar', title: t('ui.calendar'), Icon: CalendarDays, tone: TONES.brand, onPress: () => navigation.navigate('EngineerSiteLog', { project: projectList[0] }) },
     { id: 'logs', title: t('se.savedDailyRecords'), Icon: ClipboardList, tone: TONES.sky, onPress: () => navigation.navigate('EngineerSiteLog', { project: projectList[0], view: 'logs' }) },
-    // The web sidebar's Store Requests (requests sent to the Store Manager).
-    { id: 'storeRequests', title: t('store.engineer.navStoreRequests'), Icon: Boxes, tone: TONES.violet, onPress: () => navigation.navigate('EngineerStoreRequests') },
+    // Site Engineer only: the project's material Store and the marketplace Orders.
+    ...(siteEngineer ? [
+      { id: 'store', title: t('shop.purchase.store'), Icon: Store, tone: TONES.violet, onPress: () => navigation.navigate('EngineerMaterialStore') },
+      { id: 'orders', title: t('shop.orders'), Icon: ShoppingBag, tone: TONES.brand, onPress: () => navigation.navigate('EngineerPurchaseOrders') },
+    ] : []),
     { id: 'camera', title: t('dash.engineer.hero.liveCamera'), Icon: Camera, tone: TONES.rose, onPress: liveCamera },
     { id: 'messages', title: t('ui.messages'), Icon: MessageCircle, tone: TONES.orange, badge: unreadMessages, onPress: () => navigation.navigate('Messages') },
     { id: 'notifications', title: t('dash.engineer.notifications'), Icon: Bell, tone: TONES.amber, badge: unreadCount, onPress: () => navigation.navigate('Notifications') },    { id: 'settings', title: t('ui.profileSettings'), Icon: Settings, tone: TONES.slate, onPress: () => navigation.navigate('EngineerProfile') },

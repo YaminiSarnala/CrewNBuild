@@ -69,7 +69,7 @@ export function sortLatestFirst(entries = [], touched = {}) {
     if (first.workDate !== second.workDate) return first.workDate < second.workDate ? 1 : -1
     const recorded = timeOf(second.recordedAt) - timeOf(first.recordedAt)
     if (recorded) return recorded
-    return toNumber(second.id) - toNumber(first.id)
+    return String(second.id ?? "").localeCompare(String(first.id ?? ""), undefined, { numeric: true })
   })
 }
 

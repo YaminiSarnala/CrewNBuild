@@ -35,7 +35,7 @@ import { deleteProjectPhoto, fetchProjectTimelineEntries, saveDailyWorkflow } fr
 import {
   fetchEquipmentUsage, fetchLaborDailyRecords, fetchProjectEquipmentRequests, fetchProjectLaborRequests,
 } from '../../api/siteResources'
-import { imageUrl } from '../../api/client'
+import { imageSource, imageUrl } from '../../api/client'
 import { formatMoney } from '../../utils/countryConfig'
 import { formatDate, formatTime } from '../../utils/formatters'
 import { completionPercent, completionText, scheduleText, todayCalendarDate } from '../../utils/builderHelpers'
@@ -1013,8 +1013,8 @@ export default function EngineerSiteLogScreen({ navigation, route }) {
                         {uploadedImages.map((image) => (
                           <View key={image.id || image.image_url} style={styles.thumbWrap}>
                             <Pressable onPress={() => setPhotoViewer(image)}>
-                              <Image source={{ uri: imageUrl(image.image_url) }} style={styles.thumb} contentFit="cover" />
-                            </Pressable>
+                              <Image source={imageSource(image.image_url)} style={styles.thumb} contentFit="cover" />    
+                                                      </Pressable>
                             {editable ? (
                               <Pressable onPress={() => deleteMedia(image)} disabled={Boolean(saving)} accessibilityLabel={t('se.deletePhoto')} style={styles.removeDot}>
                                 <X size={12} color="#ffffff" />
@@ -1164,8 +1164,8 @@ export default function EngineerSiteLogScreen({ navigation, route }) {
           <Pressable onPress={() => setPhotoViewer(null)} accessibilityLabel={t('dash.common.close')} style={styles.viewerClose}>
             <X size={20} color="#ffffff" />
           </Pressable>
-          {photoViewer ? <Image source={{ uri: imageUrl(photoViewer.image_url) }} style={{ width: '100%', height: '75%' }} contentFit="contain" /> : null}
-        </View>
+          {photoViewer ? <Image source={imageSource(photoViewer.image_url)} style={{ width: '100%', height: '75%' }} contentFit="contain" /> : null}
+                  </View>
       </Modal>
       <Modal visible={Boolean(videoViewer)} transparent animationType="fade" onRequestClose={() => setVideoViewer(null)}>
         <View style={styles.viewer}>

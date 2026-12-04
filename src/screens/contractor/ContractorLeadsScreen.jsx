@@ -15,23 +15,25 @@
 //   - "Leads for <pincode> · Change" saves a new location through
 //     GET /locations/pincode/{pin} + PATCH /auth/location, then reloads the leads.
 // Strings come from the web translation keys (mobile.partners.* for mobile-only text).
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLiveRefresh } from '../../hooks/useLiveRefresh'
 import { useBuilderInbox } from '../../components/builder/BuilderInbox'
-import { View, Text, Pressable, TextInput } from 'react-native'
+import { View, Text, Pressable, TextInput, Alert } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
-import { House, Truck, Send, MapPin, Lock, Phone, Mail, Store, FileText, BrickWall, Tractor, HardHat } from 'lucide-react-native'
+import { House, Truck, Send, MapPin, Lock, Phone, Mail, Store, FileText, BrickWall, Tractor, HardHat, ArrowRight } from 'lucide-react-native'
 import { Image } from 'expo-image'
 import { avatarFromPath } from '../../utils/avatars'
 import DashboardShell, { PanelState, useAsyncData } from '../../components/DashboardShell'
 import { fetchNearbyProjects, fetchNearbySuppliers } from '../../api/projects'
-import { fetchIncomingRequests, sendProjectRequest } from '../../api/requests'
+import { fetchIncomingRequests, sendProjectRequest, withdrawProjectRequest } from '../../api/requests'
 import { fetchSupplierProfile } from '../../api/profiles'
 import { lookupPincodeArea, updateUserLocation } from '../../api/location'
 import { mergeUser } from '../../store/authSlice'
 import {
-  ActionButton, InfoRow, Notice, Section, SegmentTabs, SheetModal,
+  ActionButton, InfoRow, Notice, SearchBox, Section, SegmentTabs, SelectChip, SheetModal,
 } from '../../components/builder/BuilderUi'
+import { properName, properPlace } from '../../utils/displayName'
+import { formatRelativeTime } from '../../utils/formatters'
 import { toast } from '../../components/Toast'
 import {
   apiErrorText, asList, buildingTypeText, clientRequestState, findClientRequest, money,
@@ -40,7 +42,7 @@ import { constructionTypeLabel } from '../../utils/roleLabels'
 import { COLORS } from '../../theme/tokens'
 import { userCountry } from '../../utils/countryConfig'
 import { createStyles } from '../../theme/createStyles'
-import { ink, line, soft } from '../../theme/tint'
+import { ink, soft } from '../../theme/tint'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { BUSINESS_TYPE_KEYS, FLOOR_TYPE_KEYS, SUPPLIER_CATEGORY_KEYS, optionLabel } from '../../i18n/optionKeys'
 
@@ -68,15 +70,7 @@ const SUPPLIER_TYPE_KEYS = {
   'Labor Supplier': 'opt.supplierType.labor',
   'Equipment Supplier': 'opt.supplierType.equipment',
 }
-// Card backgrounds, cycled by index (web LEAD_TINTS).
-const LEAD_TINTS = [
-    { bg: '#f0fdf4', border: '#d1fae5', accent: '#10b981' },
-  { bg: '#ffffff', border: '#e2e8f0', accent: '#64748b' },
-  { bg: '#fff7ed', border: '#fed7aa', accent: '#f97316' },
-  { bg: '#fdf2f8', border: '#fbcfe8', accent: '#ec4899' },
-  { bg: '#f0f9ff', border: '#bae6fd', accent: '#0ea5e9' },
-  { bg: '#f0fdfa', border: '#99f6e4', accent: '#14b8a6' },
-]
+
 
 // Supplier card top band by supplier_category (web contractorFindClients).
 const SUPPLIER_BANDS = {
@@ -85,6 +79,9 @@ const SUPPLIER_BANDS = {
   'Labor Supplier': { icon: HardHat, bg: '#f0f9ff', fg: '#0369a1' },
   other: { icon: Truck, bg: '#f8fafc', fg: '#475569' },
 }
+
+// The first offerings shown on a supplier card; the rest as "+N more" (web SHOWN_OFFERINGS).
+const SHOWN_OFFERINGS = 2
 function listOf(value) {
   return (Array.isArray(value) ? value : String(value || '').split(','))
     .map((item) => String(typeof item === 'object' && item ? (item.name || item.title || '') : item).trim())
@@ -156,6 +153,49 @@ export default function ContractorLeadsScreen({ navigation }) {
   })
 
   const openSupplierClients = supplierClients.filter((supplier) => requestState(supplier, 'CONTRACTOR_TO_SUPPLIER') !== 'accepted')
+
+  // Search, type and order for owner leads; search and category for suppliers (web LeadFilters).
+  const [ownerSearch, setOwnerSearch] = useState('')
+  const [ownerType, setOwnerType] = useState('')
+  const [ownerOrder, setOwnerOrder] = useState('')
+  const [supplierSearch, setSupplierSearch] = useState('')
+  const [supplierCategory, setSupplierCategory] = useState('')
+  const ownerTypes = useMemo(() => [...new Set(openOwnerClients.map((project) => project.building_type).filter(Boolean))].sort(), [openOwnerClients])
+  // Leads that share both size and budget come first, otherwise in the server's order.
+  const shownOwnerClients = useMemo(() => {
+    const needle = ownerSearch.trim().toLowerCase()
+    const full = (project) => Number(Number(project.land_area) > 0 && Number(project.budget) > 0)
+    const list = openOwnerClients.filter((project) => (!ownerType || project.building_type === ownerType)
+      && (!needle || [project.owner_name, project.project_title, project.title, project.address, project.pincode].some((value) => String(value || '').toLowerCase().includes(needle))))
+    const field = ownerOrder.startsWith('size') ? 'land_area' : 'budget'
+    if (ownerOrder) return list.sort((a, b) => (ownerOrder.endsWith('High') ? 1 : -1) * (Number(b[field] || 0) - Number(a[field] || 0)))
+    return list.sort((a, b) => full(b) - full(a))
+  }, [openOwnerClients, ownerSearch, ownerType, ownerOrder])
+  const shownSupplierClients = useMemo(() => {
+    const needle = supplierSearch.trim().toLowerCase()
+    return openSupplierClients.filter((supplier) => (!supplierCategory || supplier.supplier_category === supplierCategory)
+      && (!needle || [supplier.name, supplier.store_name, supplier.title, supplier.pincode, String(supplier.categories || '')].some((value) => String(value || '').toLowerCase().includes(needle))))
+  }, [openSupplierClients, supplierSearch, supplierCategory])
+
+  // A request this builder sent and is still waiting on: the one it may take back.
+  const withdrawLead = (request) => {
+    Alert.alert(t('mobile.dashboard.withdrawTitle'), t('mobile.dashboard.withdrawBody'), [
+      { text: t('dash.common.cancel'), style: 'cancel' },
+      {
+        text: t('property.action.withdraw'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await withdrawProjectRequest(request.id)
+            toast.success(t('dash.msg.requestWithdrawn'))
+            requests.reload()
+          } catch (error) {
+            toast.error(apiErrorText(error, t('dash.err.withdrawRequest')))
+          }
+        },
+      },
+    ])
+  }
 
   const onRefresh = async () => {
     setRefreshing(true)
@@ -237,8 +277,8 @@ export default function ContractorLeadsScreen({ navigation }) {
           <View style={styles.view4}>
             {[
               { id: 'houseowners', label: `${t('dash.contractor.tab.houseownerProjects')} (${openOwnerClients.length})`, icon: House },
-              { id: 'suppliers', label: `${t('dash.contractor.tab.supplierRequests')} (${openSupplierClients.length})`, icon: Truck },
-            ].map(({ id, label, icon: Icon }) => {
+              { id: 'suppliers', label: `${t('ui.suppliers')} (${openSupplierClients.length})`, icon: Truck },
+                        ].map(({ id, label, icon: Icon }) => {
               const active = activeTab === id
               return (
                 <Pressable key={id} onPress={() => setActiveTab(id)} style={[styles.pressable6, { borderBottomWidth: 2.5, borderBottomColor: active ? COLORS.brand[800] : 'transparent' }]}>
@@ -260,18 +300,40 @@ export default function ContractorLeadsScreen({ navigation }) {
 
         <Section>
           {activeTab === 'houseowners' ? (
-            <PanelState loading={leads.loading} error={leads.error} empty={!openOwnerClients.length} emptyText={`${t('dash.contractor.noClientsTitle')}\n${t('dash.contractor.noClientsSub')}`}>
-                           {openOwnerClients.map((project, index) => {
+              <>
+            {openOwnerClients.length ? (
+              <View style={styles.leadFilters}>
+                <SearchBox value={ownerSearch} onChangeText={setOwnerSearch} placeholder={t('dash.contractor.leadSearchPh')} />
+                <View style={styles.leadChips}>
+                  <SelectChip placeholder={t('property.filter.allTypes')} value={ownerType} options={ownerTypes.map((value) => ({ value, label: buildingTypeText(value, t) }))} onChange={setOwnerType} />
+                  <SelectChip
+                    placeholder={t('shop.eo.sortBy')}
+                    value={ownerOrder}
+                    options={[
+                      { value: 'budgetHigh', label: t('dash.contractor.leadBudgetHigh') },
+                      { value: 'budgetLow', label: t('dash.contractor.leadBudgetLow') },
+                      { value: 'sizeHigh', label: t('dash.contractor.leadSizeHigh') },
+                      { value: 'sizeLow', label: t('dash.contractor.leadSizeLow') },
+                    ]}
+                    onChange={setOwnerOrder}
+                  />
+                </View>
+              </View>
+            ) : null}
+            <PanelState loading={leads.loading} error={leads.error} empty={!shownOwnerClients.length} emptyText={openOwnerClients.length ? t('ce.filter.noMatch') : `${t('dash.contractor.noClientsTitle')}\n${t('dash.contractor.noClientsSub')}`}>
+                           {shownOwnerClients.map((project) => {
                 const state = requestState(project, 'CONTRACTOR_TO_OWNER')
                 const sent = state !== 'none'
-                const tint = LEAD_TINTS[index % LEAD_TINTS.length]
+                const ownerName = properName(project.owner_name || project.profile_title) || t('dash.contractor.homeowner')
+                const projectName = project.project_title || project.title || t('dash.contractor.homeownerProject')
                 return (
-                  <Pressable key={`${project.owner_id}-${project.project_id || project.id}`} onPress={() => setProfileTarget(project)} style={[styles.pressable8, { backgroundColor: soft(tint.bg, tint.accent), borderColor: line(tint.border, tint.accent) }]}>
+                  <Pressable key={`${project.owner_id}-${project.project_id || project.id}`} onPress={() => setProfileTarget(project)} style={styles.pressable8}>
                     <View style={styles.view5}>
                       <Image source={avatarFromPath(project.owner_profile_image_url, 'OWNER')} style={{ width: 44, height: 44, borderRadius: 22 }} contentFit="cover" />
                       <View style={styles.actionButton}>
-                        <Text style={styles.text14} numberOfLines={1}>{project.owner_name || project.profile_title || t('dash.contractor.homeowner')}</Text>
-                        <Text style={styles.text15} numberOfLines={1}>{project.project_title || project.title || t('dash.contractor.homeownerProject')}</Text>
+                        <Text style={styles.text14} numberOfLines={1}>{ownerName}</Text>
+                        {/* The project name only when the owner gave one (never the owner's name twice). */}
+                        {projectName !== ownerName ? <Text style={styles.text15} numberOfLines={1}>{projectName}</Text> : null}
                       </View>
                       {project.building_type ? (
                         <View style={styles.view6}>
@@ -281,20 +343,20 @@ export default function ContractorLeadsScreen({ navigation }) {
                     </View>
                     <View style={styles.view7}>
                       <View>
-                        <Text style={styles.text17}>{project.land_area ? Number(project.land_area).toLocaleString('en-IN') : '—'}</Text>
-                        <Text style={styles.text18}>{t('dash.contractor.sqftUnit')}</Text>
+                        <Text style={styles.text17}>{Number(project.land_area) > 0 ? Number(project.land_area).toLocaleString('en-IN') : t('dash.contractor.notShared')}</Text>
+                                                <Text style={styles.text18}>{t('dash.contractor.sqftUnit')}</Text>
                       </View>
                       <View style={styles.view8} />
                       <View style={styles.view9}>
                         <Text style={styles.text18}>{t('dash.contractor.budgetAmount')}</Text>
-                        <Text style={styles.text19} numberOfLines={1}>{Number(project.budget || 0) > 0 ? money(project.budget, project.project_country) : '—'}</Text>
-                      </View>
+                        <Text style={styles.text19} numberOfLines={1}>{Number(project.budget || 0) > 0 ? money(project.budget, project.project_country) : t('dash.contractor.notShared')}</Text>
+                                              </View>
                     </View>
                     <View style={styles.view10}>
                       <MapPin size={13} color="#047857" />
                       <Text style={styles.text20} numberOfLines={2}>
-                        {project.address || t('dash.owner.estimates.locationNotSet')}{project.pincode ? ` - ${project.pincode}` : ''}
-                      </Text>
+                        {properPlace(project.address) || t('dash.owner.estimates.locationNotSet')}{project.pincode ? ` - ${project.pincode}` : ''}
+                                              </Text>
                     </View>
                     <ActionButton
                       label={leadButtonLabel(state)}
@@ -307,20 +369,40 @@ export default function ContractorLeadsScreen({ navigation }) {
                   </Pressable>
                 )
               })}
-            </PanelState>
+                     </PanelState>
+            </>
           ) : (
+            <>
+            {openSupplierClients.length ? (
+              <View style={styles.leadFilters}>
+                <SearchBox value={supplierSearch} onChangeText={setSupplierSearch} placeholder={t('dash.contractor.leadSearchPh')} />
+                <View style={styles.leadChips}>
+                  <SelectChip placeholder={t('ui.suppliers')} value={supplierCategory} options={Object.keys(SUPPLIER_TYPE_KEYS).map((value) => ({ value, label: t(SUPPLIER_TYPE_KEYS[value]) }))} onChange={setSupplierCategory} />
+                </View>
+              </View>
+            ) : null}
             <PanelState
               loading={leads.loading || (nearbySuppliers.loading && !feedSuppliers.length)}
               error={leads.error && !supplierClients.length ? leads.error : ''}
-              empty={!openSupplierClients.length}
-              emptyText={`${t('dash.owner.suppliers.emptyTitle')}\n${t('dash.contractor.suppliersEmpty')}`}
+                      empty={!shownSupplierClients.length}
+              emptyText={openSupplierClients.length ? t('ce.filter.noMatch') : `${t('dash.owner.suppliers.emptyTitle')}\n${t('dash.contractor.suppliersEmpty')}`}
             >
-                           {openSupplierClients.map((supplier) => {
+                           {shownSupplierClients.map((supplier) => {
                 const state = requestState(supplier, 'CONTRACTOR_TO_SUPPLIER')
                 const sent = state !== 'none'
-                const name = supplier.name || supplier.store_name || supplier.business_name || supplier.title || t('dash.common.supplier')
+                const name = properName(supplier.name || supplier.store_name || supplier.business_name || supplier.title) || t('dash.common.supplier')
                 const store = supplier.store_name || supplier.business_name || supplier.title || ''
-                const offerings = listOf(supplier.categories || supplier.material_types).map((category) => optionLabel(t, SUPPLIER_CATEGORY_KEYS, category)).join(', ')
+                const offeringList = listOf(supplier.categories || supplier.material_types).map((category) => optionLabel(t, SUPPLIER_CATEGORY_KEYS, category))
+                const offerings = offeringList.length === 0 ? t('dash.contractor.servicesNotListed')
+                  : offeringList.length <= SHOWN_OFFERINGS ? offeringList.join(', ')
+                    : `${offeringList.slice(0, SHOWN_OFFERINGS).join(', ')} ${t('dash.contractor.moreCount', { count: offeringList.length - SHOWN_OFFERINGS })}`
+                // The supplier asked this builder (answered on the Requests board), or this
+                // builder asked and is still waiting (it may take the request back).
+                const matched = findClientRequest(requestList, supplier, ['CONTRACTOR_TO_SUPPLIER', 'SUPPLIER_TO_CONTRACTOR'])
+                const sentByMe = matched ? (matched.is_sender ?? matched.request_type === 'CONTRACTOR_TO_SUPPLIER') : false
+                const incomingPending = matched?.status === 'pending' && !sentByMe
+                const canWithdraw = matched?.status === 'pending' && sentByMe
+                const sentAge = canWithdraw ? formatRelativeTime(matched.created_at_iso || matched.created_at) : ''
                 const band = SUPPLIER_BANDS[supplier.supplier_category] || SUPPLIER_BANDS.other
                 const BandIcon = band.icon
                 return (
@@ -350,25 +432,43 @@ export default function ContractorLeadsScreen({ navigation }) {
                           ) : null}
                         </View>
                       </View>
-                      {offerings ? (
-                        <View style={styles.view18}>
-                          <FileText size={13} color={COLORS.slate[500]} />
-                          <Text style={styles.text24} numberOfLines={2}>{offerings}</Text>
-                        </View>
-                      ) : null}
-                      <ActionButton
-                        label={state === 'sent' ? t('dash.contractor.requestSent') : leadButtonLabel(state)}
-                        icon={Send}
-                        tone={sent ? 'outline' : 'primary'}
-                        disabled={sent}
-                        onPress={() => openSend(supplier, 'CONTRACTOR_TO_SUPPLIER')}
-                        style={styles.view11}
-                      />
+                                     <View style={styles.view18}>
+                        <FileText size={13} color={COLORS.slate[500]} />
+                        <Text style={styles.text24} numberOfLines={2}>{offerings}</Text>
+                      </View>
+                      {incomingPending ? (
+                        <>
+                          <Text style={styles.wantsToWork}>{t('dash.contractor.wantsToWork')}</Text>
+                          <ActionButton
+                            label={t('dash.contractor.respond')}
+                            icon={ArrowRight}
+                            onPress={() => navigation.navigate('ContractorRequestsTab', { status: 'pending' })}
+                            style={styles.view11}
+                          />
+                        </>
+                             ) : (
+
+                        <>
+                          {sentAge ? <Text style={styles.sentAge}>{t('dash.contractor.sentAge', { age: sentAge })}</Text> : null}
+                          <View style={styles.leadButtons}>
+                            <ActionButton
+                              label={state === 'sent' ? t('dash.contractor.requestSent') : leadButtonLabel(state)}
+                              icon={Send}
+                              tone={sent ? 'outline' : 'primary'}
+                              disabled={sent}
+                              onPress={() => openSend(supplier, 'CONTRACTOR_TO_SUPPLIER')}
+                              style={[styles.view11, { flex: 1 }]}
+                            />
+                            {canWithdraw ? <ActionButton label={t('property.action.withdraw')} tone="danger" onPress={() => withdrawLead(matched)} style={styles.view11} /> : null}
+                          </View>
+                        </>
+                      )}
                     </View>
                   </Pressable>
                 )
               })}
             </PanelState>
+                        </>
           )}
         </Section>
       </DashboardShell>
@@ -460,6 +560,11 @@ export default function ContractorLeadsScreen({ navigation }) {
 }
 
 const styles = createStyles((c) => ({
+    leadFilters: { gap: 8, marginBottom: 10 },
+  leadChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  leadButtons: { flexDirection: 'row', gap: 8 },
+  wantsToWork: { marginTop: 10, alignSelf: 'flex-start', borderRadius: 999, backgroundColor: '#fffbeb', paddingHorizontal: 10, paddingVertical: 4, fontSize: 11, fontWeight: '800', color: '#92400e' },
+  sentAge: { marginTop: 8, fontSize: 11, fontWeight: '700', color: c.textMuted },
   view: { marginBottom: 10.5, borderRadius: 21, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, padding: 14 },
   view2: { flexDirection: 'row', alignItems: 'center', gap: 5.25 },
   text: { fontSize: 10, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.4, color: c.brandText },
@@ -484,8 +589,8 @@ const styles = createStyles((c) => ({
   text12: { color: c.textMuted },
   pressable7: { marginTop: 7, flexDirection: 'row', alignItems: 'center', gap: 5.25, alignSelf: 'flex-start', borderRadius: 9999, borderWidth: 1, borderColor: c.brandBorderStrong, backgroundColor: c.brandSoft, paddingHorizontal: 10.5, paddingVertical: 5.25 },
   text13: { fontSize: 11, fontWeight: '800', color: c.brandTextStrong },
-  pressable8: { marginBottom: 10.5, borderRadius: 24, borderWidth: 1, padding: 14 },
-  view5: { flexDirection: 'row', alignItems: 'flex-start', gap: 10.5 },
+  pressable8: { marginBottom: 10.5, borderRadius: 24, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, padding: 14 },
+    view5: { flexDirection: 'row', alignItems: 'flex-start', gap: 10.5 },
   actionButton: { flex: 1 },
   text14: { fontSize: 15, fontWeight: '800', color: c.text },
   text15: { fontSize: 12, lineHeight: 16, fontWeight: '600', color: c.textMuted },

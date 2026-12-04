@@ -14,7 +14,7 @@
 //   - window focus -> AppState: returning to the app reconnects at once and
 //     tells listeners once, to catch up on anything missed in the background.
 import { AppState } from 'react-native'
-import { getCachedAuth, onAuthExpired, websocketUrl } from './client'
+import { getCachedAuth, onAuthExpired, sessionHeaders, websocketUrl } from './client'
 const PING_MS = 25000
 const MAX_BACKOFF_MS = 30000
 const RELEASE_GRACE_MS = 1500
@@ -82,8 +82,8 @@ function open() {
     // The app signs in with a Bearer token (api/client.js): sent as a header and
     // as ?token=, the same query parameter the app uses for /files/.
     const base = websocketUrl('/events/ws')
-    next = new WebSocket(`${base}${base.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`, undefined, { headers: { Authorization: `Bearer ${token}` } })
-  } catch {
+    next = new WebSocket(`${base}${base.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`, undefined, { headers: sessionHeaders(token) })
+    } catch {
     scheduleReconnect()
     return
   }

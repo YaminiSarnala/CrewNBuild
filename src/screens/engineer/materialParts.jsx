@@ -5,7 +5,7 @@ import { View, Text } from 'react-native'
 import { Image } from 'expo-image'
 import { Package } from 'lucide-react-native'
 import { useLanguage } from '../../i18n/LanguageContext'
-import { imageUrl } from '../../api/client'
+import { imageSource } from '../../api/client'
 import { formatMoney } from '../../utils/countryConfig'
 import { formatNumber } from '../../utils/formatters'
 import { discountedPrice } from '../../utils/orderHelpers'
@@ -52,8 +52,7 @@ export function StockBadge({ quantity, threshold }) {
 export function SmartImage({ src, style, contentFit = 'contain', iconSize = 22 }) {
   const [broken, setBroken] = useState(false)
   if (!src || broken) return <View style={[styles.empty, style]}><Package size={iconSize} color={COLORS.slate[300]} /></View>
-  return <Image source={{ uri: imageUrl(src) }} style={style} contentFit={contentFit} onError={() => setBroken(true)} />
-}
+  return <Image source={imageSource(src)} style={style} contentFit={contentFit} onError={() => setBroken(true)} />}
 
 const styles = createStyles((c) => ({
   priceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 5 },

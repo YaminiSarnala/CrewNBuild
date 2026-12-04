@@ -29,12 +29,13 @@ import { formatMoney } from '../../utils/countryConfig'
 import { editConversationMessage, fetchConversations, fetchConversationMessages, sendConversationMessage } from '../../api/messages'
 import { acceptProjectRequest, confirmProjectAssignment, rejectProjectRequest } from '../../api/requests'
 import { uploadLocalFile } from '../../api/upload'
-import { getCachedAuth, imageSource, imageUrl, websocketUrl } from '../../api/client'
+import { getCachedAuth, imageSource, sessionHeaders, websocketUrl } from '../../api/client'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { useLiveRefresh } from '../../hooks/useLiveRefresh'
 import { useProfileGate } from '../../hooks/useProfileGate'
 import { useNotifications } from '../../notifications/NotificationsContext'
-import { userAvatarSource } from '../../utils/avatars'
+// An uploaded photo, else initials (web: uploaded photo, else initials, in Messages).
+import PersonAvatar from '../../components/PersonAvatar'
 import { formatTime } from '../../utils/formatters'
 import { COLORS } from '../../theme/tokens'
 import { ink, soft } from '../../theme/tint'
@@ -430,8 +431,8 @@ function Thread({ conversation, onBack, onChanged }) {
       if (!token) return
       let socket
       try {
-        socket = new WebSocket(websocketUrl(`/messages/ws/${conversation.id}?token=${encodeURIComponent(token)}`))
-      } catch {
+        socket = new WebSocket(websocketUrl(`/messages/ws/${conversation.id}?token=${encodeURIComponent(token)}`), undefined, { headers: sessionHeaders(token) })
+            } catch {
         reconnectTimer = setTimeout(connect, RECONNECT_MS)
         return
       }
@@ -609,8 +610,8 @@ function Thread({ conversation, onBack, onChanged }) {
           <ArrowLeft size={20} color={COLORS.graphite} />
         </Pressable>
         <View>
-          <Image source={userAvatarSource(participant)} style={{ width: 36, height: 36, borderRadius: 18 }} contentFit="cover" />
-          {online ? <View style={styles.onlineDot} /> : null}
+          <PersonAvatar person={participant} size={36} />
+                    {online ? <View style={styles.onlineDot} /> : null}
         </View>
         <View style={styles.view6}>
           <Text style={[styles.text13, { fontSize: 15 }]} numberOfLines={1}>{title}</Text>
@@ -795,8 +796,8 @@ export default function MessagesScreen({ navigation, route }) {
               const unread = Number(item.unread_count || 0)
               return (
                 <Pressable onPress={() => setOpen(item)} style={[styles.pressable5, { gap: 12 }]}>
-                  <Image source={userAvatarSource(participant)} style={{ width: 44, height: 44, borderRadius: 22 }} contentFit="cover" />
-                  <View style={styles.view6}>
+                  <PersonAvatar person={participant} size={44} />
+                                    <View style={styles.view6}>
                     <View style={[styles.view12, { gap: 8 }]}>
                       <Text style={[styles.text20, { fontSize: 14 }]} numberOfLines={1}>{title}</Text>
                       <Text style={[styles.text21, { fontSize: 10 }]}>{item.latest_message_time || ''}</Text>
