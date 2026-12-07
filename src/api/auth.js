@@ -1,5 +1,6 @@
 import { apiClient, sessionTokens } from './client'
 import { apiRole } from '../utils/roles'
+import { termsAcceptance } from '../screens/legal/legalVersions'
 
 export async function loginUser(credentials) {
   const response = await apiClient.post('/auth/login', {
@@ -10,8 +11,13 @@ export async function loginUser(credentials) {
 }
 
 export async function signupUser(profileDetails) {
-  // The server now calls builders BUILDER (see utils/roles).
-  const response = await apiClient.post('/auth/signup', { ...profileDetails, role: apiRole(profileDetails.role) })
+  // The server now calls builders BUILDER (see utils/roles), and a new account
+  // must accept the current Terms and Privacy Policy (the Sign up checkbox).
+  const response = await apiClient.post('/auth/signup', {
+    ...profileDetails,
+    role: apiRole(profileDetails.role),
+    ...termsAcceptance(),
+  })
   return { ...response.data, ...sessionTokens(response) }
 }
 

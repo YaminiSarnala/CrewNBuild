@@ -1,152 +1,2258 @@
 {
-  "terms": {
-    "title": "Terms and Conditions",
-    "contactHeading": "12. Contact",
-    "sections": [
-      {
-        "heading": "1. About CrewnBuild",
-        "paragraphs": [
-          "CrewnBuild is a construction-focused platform connecting users across Professional and Partner sections. The application supports project workflows, supplier discovery, product purchasing and order management."
-        ]
-      },
-      {
-        "heading": "2. Eligibility and acceptance",
-        "paragraphs": [
-          "You must be at least 18 years old and provide accurate registration information. By creating an account and selecting the acceptance checkbox, you agree to these Terms and acknowledge the Privacy Policy. If acting for an organisation, you confirm that you are authorised to do so."
-        ]
-      },
-      {
-        "heading": "3. Accounts, roles and permissions",
-        "paragraphs": [
-          "CrewnBuild uses role-based access control (RBAC). Professional roles include Houseowner, Builder, Site Engineer and Supplier, including Material, Labour and Equipment suppliers; additional engineer roles may be configured. Users may access only the features and data authorised for their assigned role. Do not share credentials or access another user’s account."
-        ]
-      },
-      {
-        "heading": "4. Marketplace and project relationships",
-        "paragraphs": [
-          "CrewnBuild facilitates connections and workflows between users. Unless expressly agreed otherwise, project work, material supply, labour and equipment arrangements are between the relevant users. Users must verify qualifications, prices, quantities, specifications, safety and applicable licences. CrewnBuild does not itself perform construction work merely by operating the platform."
-        ]
-      },
-      {
-        "heading": "5. Store, checkout and supplier orders",
-        "paragraphs": [
-          "A Site Engineer may browse products in Store, select a supplier and proceed to checkout. Under the prepaid purchase workflow described here, the supplier receives the order request only after successful payment verification. The supplier can then accept the order. The Orders tab provides order and payment status. Product availability, final pricing, taxes, delivery charges and fulfilment obligations must be shown before payment."
-        ]
-      },
-      {
-        "heading": "6. Payments and transaction status",
-        "paragraphs": [
-          "Payments may be processed through Razorpay or another authorised payment provider. Test-mode payments are simulations and do not represent real settlement. Production payment success must be verified server-side before an order is submitted to the supplier; a client-side success screen alone is insufficient."
-        ]
-      },
-      {
-        "heading": "7. Supplier acceptance, rejection and refunds",
-        "paragraphs": [
-          "Payment success does not by itself guarantee supplier acceptance, stock availability or delivery. For questions about supplier acceptance, order status or refunds, contact support@crewnbuild.com."
-        ]
-      },
-      {
-        "heading": "8. User and supplier responsibilities",
-        "paragraphs": [
-          "Suppliers are responsible for accurate product descriptions, lawful sourcing, quality, stock, pricing, taxes, invoices and agreed fulfilment. Builders, engineers and houseowners remain responsible for their project decisions, applicable permits, safety and employment obligations. Users must not post false information, misuse personal data, harass others or circumvent access controls."
-        ]
-      },
-      {
-        "heading": "9. Content and intellectual property",
-        "paragraphs": [
-          "Users retain rights in content they lawfully upload, subject to the permission necessary for CrewnBuild to store and display it for platform functions. Do not upload drawings, photos or third-party personal information without appropriate rights or authority. CrewnBuild retains rights in its own software, branding and platform materials."
-        ]
-      },
-      {
-        "heading": "10. Estimates and service limitations",
-        "paragraphs": [
-          "Any project estimates, prices, quantities or planning tools are indicative unless expressly identified as binding. Verify engineering, safety, tax and legal matters with qualified professionals. Nothing here excludes rights or liabilities that cannot lawfully be excluded."
-        ]
-      },
-      {
-        "heading": "11. Suspension, disputes and updates",
-        "paragraphs": [
-          "CrewnBuild may restrict accounts for fraud, misuse, security risks or breaches, subject to applicable law. Users should first contact support@crewnbuild.com about account, payment or order issues. Material changes will be communicated through the platform or registered contact channels."
-        ]
-      }
+ "terms": {
+  "title": "Terms and Conditions (Terms of Use)",
+  "version": "1.1",
+  "effectiveDate": "20 November 2026",
+  "lastUpdated": "20 November 2026",
+  "sections": [
+   {
+    "id": "acceptance-and-eligibility",
+    "number": "1",
+    "title": "Acceptance and Eligibility",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "1.1 These Terms are a legally binding agreement between Crew&Build powered by Tryovate LLP . (CIN [ACN-3703]); registered office: [MJR Magnifique, Manikonda], Hyderabad, Telangana — 500 081) (“Crew&Build”, “we”, “us”) and you, the person or entity accessing or using the Platform (“you”)."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "1.2 By clicking “I agree”, registering, or using the Platform, you accept these Terms and our Privacy Policy. This is an electronic record under the Information Technology Act, 2000 and needs no physical or digital signature. If you accept for a business, you confirm that you have authority to bind it."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "1.3 You must be at least 18 years old and legally competent to contract under the Indian Contract Act, 1872, and must not be barred by law from receiving our services."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "1.4 These Terms include the Privacy Policy, the Pricing page, and any supplementary terms we publish for specific services (for example subscription, lead credit, featured listing or any escrow service). If there is a conflict, the more specific terms prevail for that service."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "1.5 We may update these Terms. For material changes we will give at least [15] days’ notice by email, in-app notice or website banner. If you continue to use the Platform after the effective date, you accept the update. If you do not agree, stop using the Platform and, if you have a paid plan, cancel before the change takes effect."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "1.6 The Platform is in English, with Hindi and regional-language outputs for convenience. If there is any inconsistency, the English version prevails."
+      ]
+     }
     ]
-  },
-  "privacy": {
-    "title": "Privacy Policy",
-    "contactHeading": "Contact",
-    "sections": [
-      {
-        "heading": "1. Scope",
-        "paragraphs": [
-          "This Privacy Policy describes how CrewnBuild handles personal information when people use its landing page, Professional and Partner sections, role-based accounts, projects, Store and Orders."
-        ]
-      },
-      {
-        "heading": "2. Information collected",
-        "paragraphs": [
-          "Depending on the role and feature used, information may include name, phone, email, login identifiers, business and supplier profile details, project records, product selections, order details, transaction references, support messages, device information and security logs."
-        ]
-      },
-      {
-        "heading": "3. Why information is used",
-        "paragraphs": [
-          "CrewnBuild uses relevant information to register and authenticate users, enforce RBAC permissions, support projects and supplier discovery, process checkout and orders, provide payment status, prevent fraud, answer support requests and comply with applicable obligations. Separate consent for optional marketing applies where required by applicable law."
-        ]
-      },
-      {
-        "heading": "4. Sharing with suppliers and partners",
-        "paragraphs": [
-          "When a buyer places a paid order, necessary order and contact/fulfilment details may be shared with the selected supplier so they can accept and fulfil the request. Information may also be processed by hosting, authentication, messaging and payment providers to operate the service."
-        ]
-      },
-      {
-        "heading": "5. Payments and Razorpay",
-        "paragraphs": [
-          "CrewnBuild may send checkout information to Razorpay for payment processing and receive payment identifiers, status and related reconciliation information. Test-mode transactions are simulations."
-        ]
-      },
-      {
-        "heading": "6. Role-based visibility",
-        "paragraphs": [
-          "RBAC is intended to limit information to authorised Professional and Partner roles. A Site Engineer should see their permitted Store and Orders information, while suppliers should see only orders and customer details necessary for their assigned transactions."
-        ]
-      },
-      {
-        "heading": "7. Project and uploaded information",
-        "paragraphs": [
-          "Project information, site details, drawings, images and messages may contain personal or confidential information. Users must have authority to upload third-party data."
-        ]
-      },
-      {
-        "heading": "8. Security and retention",
-        "paragraphs": [
-          "Information is retained only as needed for service delivery, legal duties and legitimate disputes."
-        ]
-      },
-      {
-        "heading": "9. Your choices and rights",
-        "paragraphs": [
-          "Users may request access, correction, updating or deletion of their personal information and withdraw consent where applicable, subject to applicable legal requirements."
-        ]
-      },
-      {
-        "heading": "10. Cookies, location and communications",
-        "paragraphs": [
-          "CrewnBuild uses session cookies to maintain signed-in sessions. The public weather feature can use your device location when your browser grants permission. You can also search for a city. CrewnBuild uses WhatsApp to send sign-in codes when you choose WhatsApp sign-in."
-        ]
-      },
-      {
-        "heading": "11. Children and third-party information",
-        "paragraphs": [
-          "CrewnBuild accounts are intended for adults aged 18 or older. Users must not enter children’s information or third-party personal information without a lawful basis and appropriate notice."
-        ]
-      },
-      {
-        "heading": "12. Policy changes",
-        "paragraphs": [
-          "We will publish updates to this policy and provide additional notice or seek consent where required."
-        ]
-      }
+   },
+   {
+    "id": "definitions",
+    "number": "2",
+    "title": "Definitions",
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       [
+        {
+         "b": "Platform:"
+        },
+        " Crew&Build.com and related websites, apps, Tools, dashboards, APIs and messaging services operated by Crew&Build."
+       ],
+       [
+        {
+         "b": "Homeowner:"
+        },
+        " an individual or entity planning to build, renovate, repair or buy a home or building, including self-builders and property owners."
+       ],
+       [
+        {
+         "b": "Contractor:"
+        },
+        " a civil, building or interior contractor or builder offering construction services through the Platform."
+       ],
+       [
+        {
+         "b": "Service Professional:"
+        },
+        " a civil engineer, plumber, electrician, painter, carpenter, tiler, labor supplier or other trade professional offering services through the Platform."
+       ],
+       [
+        {
+         "b": "Supplier:"
+        },
+        " a dealer, manufacturer or distributor of construction materials listed on the Platform."
+       ],
+       [
+        {
+         "b": "Business User:"
+        },
+        " a Contractor, Service Professional or Supplier."
+       ],
+       [
+        {
+         "b": "Worker:"
+        },
+        " any individual employed or engaged at a Site by a Contractor, Service Professional, Supplier or Homeowner, including daily-wage laborers. Workers are not Crew&Build users unless they register themselves."
+       ],
+       [
+        {
+         "b": "Project"
+        },
+        " and ",
+        {
+         "b": "Site:"
+        },
+        " the construction or related work, and the place where it is carried out."
+       ],
+       [
+        {
+         "b": "Engagement:"
+        },
+        " any contract between users for a Project or for the supply of materials."
+       ],
+       [
+        {
+         "b": "Lead:"
+        },
+        " a Homeowner enquiry offered to a Business User through the Platform. ",
+        {
+         "b": "Lead Credits"
+        },
+        " are prepaid or plan-allocated units used to accept Leads."
+       ],
+       [
+        {
+         "b": "Tools:"
+        },
+        " calculators, estimators, BOQ and rate tools, trackers, registers, generators, scores and checkers on the Platform."
+       ],
+       [
+        {
+         "b": "Content:"
+        },
+        " text, data, drawings, plans, BOQs, photos, rate cards, reviews and other material a user submits."
+       ],
+       [
+        {
+         "b": "Applicable Law:"
+        },
+        " all laws of India in force, including rules, regulations and orders, and the Labour Codes."
+       ],
+       [
+        {
+         "b": "Labour Codes:"
+        },
+        " the Code on Wages, 2019; the Code on Social Security, 2020; the Occupational Safety, Health and Working Conditions Code, 2020; and the Industrial Relations Code, 2020, with their rules."
+       ]
+      ]
+     }
     ]
-  }
+   },
+   {
+    "id": "crew-build-role-marketplace-not-contractor",
+    "number": "3",
+    "title": "Crew&Build Role: Marketplace, Not Contractor",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "3.1 ",
+       {
+        "b": "What we are."
+       },
+       " Crew&Build is a technology platform and online marketplace, and an “intermediary” under the IT Act, 2000. We provide (a) planning and estimation Tools; (b) discovery, verification and matching of Homeowners with Business Users; (c) software tools for Business Users; and (d) aggregated construction data."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "3.2 ",
+       {
+        "b": "What we are not."
+       },
+       " Crew&Build is not, and does not act as: a construction company, builder, promoter or contractor; the employer, principal employer or labor contractor of any Worker; an agent, broker or real-estate agent of any user; an architect, structural engineer, surveyor, lawyer, chartered accountant, tax or financial adviser; a certifying authority for permits, RERA or building approvals; or a guarantor of the quality, safety, price, timelines, solvency or legal compliance of any user. We are not a party to any Engagement."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "3.3 ",
+       {
+        "b": "Independent businesses."
+       },
+       " Business Users are independent. Nothing in these Terms or on the Platform creates employment, agency, partnership, joint venture or franchise between Crew&Build and any user or Worker. Business Users decide their own prices, methods, personnel, schedules and safety arrangements."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "3.4 ",
+       {
+        "b": "Direct dealings."
+       },
+       " Homeowners and Business Users contract directly with each other. Crew&Build does not set the price of any Project or material and, except as stated in Section 9, does not receive, hold or pay out Project payments."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "3.5 ",
+       {
+        "b": "Tool accuracy disclaimer."
+       },
+       " Outputs of our Tools (including cost estimates, BOQs, material quantities, rate analyses, stamp-duty, TDS, capital-gains and EMI calculations, solar ROI, Vastu checks, permit guidance, quote benchmarks and red-flag checks) are indicative. They depend on the inputs you give, public data, supplier rate cards and assumptions (such as IS Code and CPWD norms) that may be incomplete, delayed or out of date. They are not a substitute for approved drawings, structural design, municipal sanction, or advice from a licensed architect, engineer, chartered accountant or lawyer. Actual costs, quantities and legal requirements will differ. Verify before you act."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "3.6 ",
+       {
+        "b": "Scores, ratings and benchmarks."
+       },
+       " The RERA Builder Trust Score, defect-resolution rates, ratings, quote benchmarks and similar indicators are automated analyses based on public records, user-supplied data and our methodology. They are not statements of fact, certifications, findings of wrongdoing or professional opinions. If you believe an indicator about you is wrong, you may ask for review under Section 20."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "3.7 ",
+       {
+        "b": "Verified badge."
+       },
+       " See Section 4.4."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "3.8 ",
+       {
+        "b": "Intermediary status."
+       },
+       " We host Content supplied by users and do not select or edit it before it appears. We follow the due-diligence requirements of the IT Act and the IT (Intermediary Guidelines and Digital Media Ethics) Rules, 2021, and may remove or disable access to Content as the law requires or these Terms allow."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "accounts-and-verification-kyc",
+    "number": "4",
+    "title": "Accounts and Verification (KYC)",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "4.1 Many Homeowner Tools can be used without an account. An account is needed to save projects, submit enquiries or use Business User features."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "4.2 ",
+       {
+        "b": "Your account."
+       },
+       " Give accurate, complete and current information and keep it updated (within 7 days of any change, for Business Users). Verify your mobile number by OTP. Keep your credentials confidential. You are responsible for all activity under your account and must tell us promptly of any unauthorized use. You may hold one account per person or entity; Business Users may add staff under their own responsibility."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "4.3 ",
+       {
+        "b": "Business User verification."
+       },
+       " To receive a Verified badge, Business Users must complete: (a) GSTIN verification, where GST registration applies; (b) identity verification through a method permitted by law (Aadhaar-based verification is voluntary, and other officially valid documents may be accepted [confirm]); and (c) as relevant to your trade, evidence of professional registrations and licenses, such as trade license, contractor or labor license, electrical or plumbing license, and professional registration. We may require re-verification and further documents at any time."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "4.4 ",
+       {
+        "b": "What Verified means and does not mean."
+       },
+       " A Verified badge means only that, on the date of verification, the identity, GST and document details you provided matched the sources we checked. It is ",
+       {
+        "b": "not"
+       },
+       " a certificate of skill, workmanship, financial capacity, insurance, labor-law compliance or fitness for a Project, and it is not an endorsement. All users must do their own due diligence (see Section 6.3)."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "4.5 ",
+       {
+        "b": "Your promises."
+       },
+       " You confirm that everything you give us is true and not misleading, that you will not impersonate anyone, and that you have the right, and for any third party’s data the consent or lawful basis, to give it to us."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "4.6 We may refuse, suspend or close an account under Section 19. You may delete your account at any time in settings or by emailing support support@crewnbuild.com, subject to dues and legal retention."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "acceptable-use-and-content-rules",
+    "number": "5",
+    "title": "Acceptable Use and Content Rules",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "5.1 Use the Platform only for lawful purposes connected with construction, property or related business in India."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "5.2 You must not:"
+      ]
+     },
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       [
+        "provide false information, fake enquiries, fake reviews or fake credentials;"
+       ],
+       [
+        "resell, share, publish or misuse Leads or Homeowner data, or use them for spam, for calls to numbers on the Do Not Disturb register, or for any purpose other than the enquiry;"
+       ],
+       [
+        "scrape, crawl, copy or harvest data, use bots, reverse-engineer or probe the Platform, or access it without permission;"
+       ],
+       [
+        "harass, threaten, defame or discriminate against anyone, including on grounds of caste, religion, gender, disability or region;"
+       ],
+       [
+        "engage or advertise child labor, bonded or forced labor, or unlawful work practices;"
+       ],
+       [
+        "upload malware or interfere with the Platform’s operation or security;"
+       ],
+       [
+        "agree with other Suppliers or Contractors on prices or bids, or use the Platform to fix prices or divide markets (Competition Act, 2002);"
+       ],
+       [
+        "use the Platform to build a competing database or service; or"
+       ],
+       [
+        "infringe anyone’s intellectual property, privacy or other rights."
+       ]
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "5.3 ",
+       {
+        "b": "Content rules (IT Rules, 2021)."
+       },
+       " Do not host, upload, share or transmit Content that: belongs to someone else and that you have no right to use; is obscene, pornographic, invasive of privacy, defamatory, hateful or harmful to children; infringes intellectual property; impersonates another person; is knowingly false or misleading; contains malware; threatens India’s unity, integrity, defense, security or public order; or violates any law. We will remove such Content when we are told of it or the law requires."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "5.4 We may issue warnings, remove Content, limit features, suspend or terminate accounts, and report unlawful conduct to the authorities."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "5.5 ",
+       {
+        "b": "Communications."
+       },
+       " You agree that we may contact you by SMS, WhatsApp, email, phone and in-app notice about your account, services and legal notices. We send marketing only with your consent, which you may withdraw at any time."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "terms-for-homeowners",
+    "number": "6",
+    "title": "Terms for Homeowners",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "6.1 ",
+       {
+        "b": "Free Tools."
+       },
+       " Homeowner Tools are free. We charge Homeowners no fee and take no commission on any Project."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "6.2 ",
+       {
+        "b": "Enquiries and quotes."
+       },
+       " When you submit an enquiry, you consent to our sharing your details with matching Business Users [up to [N] at a time], as described in the Privacy Policy. Business Users may contact you. You are free to accept or ignore any quote and may withdraw your enquiry at any time. A quote is an offer from the Business User, not from Crew&Build."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "6.3 ",
+       {
+        "b": "Do your own due diligence."
+       },
+       " Before you engage anyone, we strongly recommend that you:"
+      ]
+     },
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       [
+        "check licenses, registrations, GST and, for builders or promoters, RERA registration, and visit past Sites or speak to past clients;"
+       ],
+       [
+        "sign a written contract that sets out scope, drawings, BOQ, price, milestone payment schedule, timeline, defect-liability period, safety, insurance, labor-law compliance, variation and dispute terms;"
+       ],
+       [
+        "have structural design and drawings prepared and checked by a qualified professional and sanctioned by the local authority; and"
+       ],
+       [
+        "pay against verified progress by traceable means, and keep receipts."
+       ]
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "Our Professional Quote PDF and templates are starting points only."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "6.4 ",
+       {
+        "b": "Your responsibilities as owner."
+       },
+       " You are responsible for: legal title and authority to build; building permission and compliance with the sanctioned plan, building bye-laws and the National Building Code; any RERA, cess or other statutory payment that falls on the owner; safe and lawful access to the Site; disclosure of hazards (existing structures, overhead lines, underground utilities, adjoining property); timely payment as agreed; and not directing or pressuring anyone to work unsafely. If you directly hire or supervise Workers, you may be treated as their employer or principal employer under the Labor Codes and must comply accordingly."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "6.5 ",
+       {
+        "b": "Defect Tracker and legal notices."
+       },
+       " The Defect and Warranty Tracker and notice generator are self-help Tools. A notice generated through them is your notice, not Crew&Build. We do not send notices, represent you or give legal advice."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "6.6 ",
+       {
+        "b": "Reviews."
+       },
+       " Post only honest reviews based on genuine experience."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "terms-for-contractors-and-service-professionals",
+    "number": "7",
+    "title": "Terms for Contractors and Service Professionals",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "7.1 ",
+       {
+        "b": "Plans."
+       },
+       " Plans, prices and features are as shown on the Pricing page (currently Starter, free; Pro, ₹999 per month; Enterprise, ₹2,999 per month, plus applicable taxes) and may change under Section 9. A 14-day free trial is offered on Pro and Enterprise plans."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "7.2 ",
+       {
+        "b": "Leads."
+       },
+       " Leads are pre-qualified using the information the Homeowner provides. We do not guarantee that a Lead is genuine, accurate or serious, or that it will convert. Conversion statistics we publish are historical averages, not promises. A Lead is offered for 2 hours. Accepting a Lead deducts one Lead Credit and reveals contact details. A Lead that expires is not charged. Accepted Leads are non-refundable [except where the contact number is shown to be invalid or a duplicate, in which case we may issue a replacement credit]. Unused monthly plan Leads do not carry forward [confirm]."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "7.3 ",
+       {
+        "b": "Service standards."
+       },
+       " You must: respond to accepted Leads within 2 hours; give accurate written quotes with no hidden charges; carry out work in line with sanctioned plans, applicable IS Codes, the National Building Code and good industry practice; respond to Defect reports raised through the Platform within 21 days; and treat Homeowners and Workers fairly and lawfully."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "7.4 ",
+       {
+        "b": "Licenses and registrations."
+       },
+       " You must hold, keep valid and truthfully display all registrations and licenses required for your business and trade (for example GST registration, trade license, contractor or labor license, electrical or plumbing license, professional registration) and any insurance you claim to hold."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "7.5 ",
+       {
+        "b": "Tools are aids, not compliance."
+       },
+       " The BOQ Generator, Rate Analysis Calculator, Budget Tracker, Material Logger, GST Invoice Generator, Labor Wage Register and similar Tools help you organize your work. You remain solely responsible for the correctness of quotes, invoices (including the GST treatment of composite works contracts), tax filings, statutory registers and returns. Records in our Tools are not statutory registers unless you confirm that they meet the form and content the law requires."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "7.6 ",
+       {
+        "b": "Worker data."
+       },
+       " When you enter Worker details, you are the Data Fiduciary and must meet the duties in Section 6 of the Privacy Policy, including giving notice, having a lawful basis and not recording children’s data."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "7.7 ",
+       {
+        "b": "Subcontractors and labor suppliers."
+       },
+       " You remain responsible for the conduct and legal compliance of subcontractors and labor suppliers you engage. Labor suppliers must hold any license required for supplying contract labor."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "7.8 ",
+       {
+        "b": "Client portal (Enterprise)."
+       },
+       " You are responsible for inviting clients to the portal with their consent and for the accuracy of what you publish there."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "7.9 ",
+       {
+        "b": "Lead data."
+       },
+       " You become an independent Data Fiduciary for Homeowner data you receive. Protect it, use it only for the enquiry, and delete it when it is no longer needed."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "terms-for-suppliers",
+    "number": "8",
+    "title": "Terms for Suppliers",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "8.1 ",
+       {
+        "b": "Listing."
+       },
+       " Provide accurate business, GST and contact details and keep rate cards current [at least weekly, or whenever prices change]. State whether rates include GST, delivery and loading, and state minimum order quantities and the validity of each rate."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "8.2 ",
+       {
+        "b": "Rates and orders."
+       },
+       " Published rates are offers valid for the stated period. You must honor confirmed orders at the rate offered [or promptly tell the buyer if you cannot]. Bulk order matching is an introduction only. Supply contracts are directly between you and the buyer."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "8.3 ",
+       {
+        "b": "Product and legal compliance."
+       },
+       " You are responsible for: supplying genuine products that meet applicable standards (including BIS certification where mandatory); correct weights and measures under the Legal Metrology Act, 2009; GST-compliant invoicing and e-way bills; lawful sourcing (for example, sand and aggregate only from authorized sources with valid permits); safe transport and delivery; and warranty, return and consumer obligations under Applicable Law."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "8.4 ",
+       {
+        "b": "Featured and sponsored placement."
+       },
+       " Paid placements will be labelled “Featured” or “Sponsored”. Plans and fees are shown on the Pricing page. We do not guarantee enquiries, ranking or orders. Placement is subject to availability, and we may remove it for breach of these Terms."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "8.5 ",
+       {
+        "b": "Market data."
+       },
+       " You allow us to use rate-card data to show prices on the Platform and to create aggregated price indices. You must not use the Platform to coordinate prices with competitors."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "fees-pricing-estimates-and-payments",
+    "number": "9",
+    "title": "Fees, Pricing, Estimates and Payments",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "9.1 ",
+       {
+        "b": "Fees."
+       },
+       " The Platform is free for Homeowners. Business Users pay subscriptions, Lead Credit packs and featured-listing fees as published on the Pricing page (currently Lead Credit packs of ₹4,000 for 5 Leads, ₹10,500 for 15 and ₹18,000 for 30; Supplier featured plans at ₹2,000, ₹4,000 and ₹8,000 per month). Crew&Build takes ",
+       {
+        "b": "no commission or percentage of any Project value"
+       },
+       ". If we ever introduce one, we will give at least 30 days’ prior notice."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "9.2 ",
+       {
+        "b": "Changes."
+       },
+       " We may change fees prospectively. For existing subscribers, changes apply from the next renewal after at least 30 days’ notice. Amounts already paid for a period are not affected."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "9.3 ",
+       {
+        "b": "Taxes."
+       },
+       " Fees are [exclusive/inclusive] of GST and other taxes, which are shown on the invoice. Give your correct GSTIN to receive input tax credit."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "9.4 ",
+       {
+        "b": "Payment processing."
+       },
+       " Payments are processed by RBI-regulated payment partners. We do not store card numbers, CVV or UPI PINs. You are responsible for the accuracy of your payment details. Failed or reversed payments may lead to suspension."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "9.5 ",
+       {
+        "b": "Subscriptions and auto-renewal."
+       },
+       " Subscriptions renew automatically each month or year until cancelled. Recurring payments follow the RBI e-mandate framework: we will send a pre-debit notification before each debit, and you can cancel or modify the mandate at any time. Cancel under Account → Billing before the renewal date; cancellation takes effect at the end of the paid period. A free trial converts to a paid plan at the end of the trial unless you cancel before it ends."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "9.6 ",
+       {
+        "b": "Project payments are between users."
+       },
+       " Crew&Build does not receive, hold, release or guarantee Project payments, deposits, advances or wages. Escrow or milestone-payment services, if and when offered, will be provided through an RBI-authorized bank or payment partner under separate terms, which will apply only to Projects that use them. Until then, any milestone payment schedule shown on a quote is an indicative plan, not a payment instruction. For your protection, use traceable payment methods and keep records. Indian income-tax law restricts large cash transactions (for example, receipts of ₹2 lakh or more in cash)."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "9.7 ",
+       {
+        "b": "Estimates and quotes."
+       },
+       " Tool estimates are non-binding. A quote binds only the Homeowner and Contractor under their written contract. Variations, change orders, price escalation, taxes and approvals should be agreed in writing between them. Crew&Build is not responsible for any difference between an estimate and the actual cost."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "cancellations-and-refunds",
+    "number": "10",
+    "title": "Cancellations and Refunds",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "10.1 ",
+       {
+        "b": "Subscriptions (Contractors and Service Professionals)."
+       }
+      ]
+     },
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       [
+        "Cancelled within 14 days of first purchase: full refund [less the value of any Leads accepted in that period]."
+       ],
+       [
+        "Monthly plan cancelled after 14 days: no refund; access continues to the end of the paid month."
+       ],
+       [
+        "Annual plan cancelled after 14 days: pro-rated refund for unused complete months."
+       ],
+       [
+        "Free trial: no charge if cancelled before the trial ends."
+       ]
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "10.2 ",
+       {
+        "b": "Lead Credits."
+       },
+       " Non-refundable once purchased, except for duplicate or erroneous charges."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "10.3 ",
+       {
+        "b": "Supplier featured listings."
+       },
+       " Non-refundable once the listing has commenced."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "10.4 ",
+       {
+        "b": "Our failure."
+       },
+       " If we materially fail to provide a paid service for more than [7] days, you may ask for a pro-rata credit or refund. We will refund duplicate or erroneous charges in full."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "10.5 ",
+       {
+        "b": "How to ask."
+       },
+       " Request refunds at support@crewnbuild.com or in the app. Approved refunds are paid to the original payment method within [7–10] business days. Your statutory rights under the Consumer Protection Act, 2019 are not affected."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "10.6 ",
+       {
+        "b": "Engagements between users."
+       },
+       " Cancellation, rescheduling, advance and refund terms for Projects and supply orders are governed only by the users’ own contract, and we recommend that they be written down. A Homeowner can withdraw an enquiry on the Platform at any time."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "10.7 If we terminate your account without cause, we will refund prepaid fees for the unused period. If we terminate for your breach, no refund is due."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "construction-and-labor-law-compliance",
+    "number": "11",
+    "title": "Construction and Labor Law Compliance",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "11.1 ",
+       {
+        "b": "Principle."
+       },
+       " Statutory duties fall on the person who is the employer, contractor, principal employer, owner, occupier or establishment under the relevant law. Crew&Build is none of these. We provide a platform and Tools; we do not control, supervise or direct any Site, Worker or Project."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "11.2 ",
+       {
+        "b": "Laws that may apply."
+       },
+       " Depending on the facts, Business Users and Homeowners must comply with Applicable Law, including:"
+      ]
+     },
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       [
+        "the ",
+        {
+         "b": "Labour Codes"
+        },
+        ", in force since 21 November 2025, which consolidate earlier laws. The Code on Wages, 2019 (replacing the Minimum Wages Act, 1948 and the Payment of Wages Act, 1936, among others) covers minimum and timely wages, overtime, bonus and equal pay. The Code on Social Security, 2020 (replacing the EPF Act, the ESI Act, the Employees’ Compensation Act, the BOCW Welfare Cess Act, 1996 and others) covers provident fund, ESIC, employee compensation, maternity benefit, welfare cess, and social security for unorganized, gig and platform workers. The Occupational Safety, Health and Working Conditions Code, 2020 (subsuming the Building and Other Construction Workers Act, 1996, the Contract Labor Act, 1970 and the Inter-State Migrant Workmen Act, 1979, among others) covers registration, licensing, safety, health, welfare and working conditions;"
+       ],
+       [
+        "state rules and notifications under those Codes, including state minimum-wage and welfare-board requirements;"
+       ],
+       [
+        "the Child and Adolescent Labor (Prohibition and Regulation) Act, 1986 and the Bonded Labor System (Abolition) Act, 1976;"
+       ],
+       [
+        "the Sexual Harassment of Women at Workplace (Prevention, Prohibition and Redressal) Act, 2013;"
+       ],
+       [
+        "the National Building Code of India, 2016 (including Part 7 on construction management, practices and safety), applicable IS Codes, municipal building bye-laws and sanctioned plans;"
+       ],
+       [
+        "the RERA Act, 2016 and State RERA rules (for promoters and builders);"
+       ],
+       [
+        "environmental, construction-and-demolition-waste and pollution-control requirements; and"
+       ],
+       [
+        "GST, income-tax and other tax laws."
+       ]
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "References in the Platform, Tools or these Terms to the BOCW Act, the Minimum Wages Act, or PF or ESIC laws mean those laws as continued, replaced or re-enacted under the Labor Codes and their transitional provisions."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "11.3 ",
+       {
+        "b": "Who is responsible for what."
+       }
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "Contractors and Service Professionals (as employer, contractor, principal employer or licensee) are solely responsible for:"
+      ]
+     },
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       [
+        "establishment and worker registration, and contractor or labor licenses, where required;"
+       ],
+       [
+        "paying at least the applicable minimum or floor wage on time, preferably by bank or digital transfer, with proper overtime, no unlawful deductions, and wage slips and records;"
+       ],
+       [
+        "registering and contributing to PF and ESIC (or other social security) for eligible Workers, and employee-compensation cover or insurance;"
+       ],
+       [
+        "welfare cess and welfare-board registration of building Workers where applicable;"
+       ],
+       [
+        "appointment letters, registers, returns and cooperation with inspections;"
+       ],
+       [
+        "Site safety: a safety plan, protective equipment, scaffolding, excavation, working-at-height, electrical and fire safety, first aid, drinking water, sanitation and other welfare facilities, safety training, and reporting of accidents;"
+       ],
+       [
+        "not engaging child or bonded labor, and meeting obligations towards inter-state migrant Workers; and"
+       ],
+       [
+        "the compliance of their subcontractors and labor suppliers."
+       ]
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "Homeowners and property owners are responsible for: legal title; building permission and compliance with the sanctioned plan; any cess or fee that applies to the owner; ensuring that the Contractor is properly licensed; safe access and disclosure of Site hazards; not interfering with safety measures; and the statutory duties of an employer or principal employer if they directly engage Workers."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "Suppliers are responsible for product standards, weights and measures, GST, lawful sourcing and safe transport."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "Crew&Build is responsible only for operating the Platform in accordance with Applicable Law (including the IT Act, the DPDP Act, the Consumer Protection Act, 2019 and the E-Commerce Rules, 2020), carrying out the verification checks described in Section 4, and running the grievance process in Section 20. To the extent Crew&Build is classed as an “aggregator” under the Code on Social Security, 2020 or a state law on gig or platform workers, it will meet the registration, reporting and contribution duties that apply to it. These are Crew&Build own duties and do not make Crew&Build the employer of any person or a party to any Engagement."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "11.4 ",
+       {
+        "b": "Your declarations."
+       },
+       " Each Business User declares that it complies, and will keep complying, with Section 11.2. On request, you must give us evidence (for example registrations, licenses, PF and ESIC codes, insurance). We may display certain details on your profile."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "11.5 ",
+       {
+        "b": "Incidents."
+       },
+       " You must report accidents and notices as the law requires. In addition, you must tell us within 48 hours of any fatal or serious accident, or any statutory notice, inspection finding or prosecution, connected with a Project that began through the Platform. We may suspend an account while we review. We do not investigate accidents or decide liability."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "11.6 ",
+       {
+        "b": "Worker welfare reports."
+       },
+       " Workers and others may report wage, safety or welfare concerns to our Grievance Officer (Section 20). We may suspend or remove a Business User on credible reports, but we are not obliged to monitor Sites or Workers."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "11.7 ",
+       {
+        "b": "Information to authorities."
+       },
+       " We may share Business User and Worker information with labor, social-security and other authorities where the law requires, and you consent to this."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "11.8 ",
+       {
+        "b": "No assurance of compliance."
+       },
+       " The Verified badge, our Tools and any compliance-related templates or reminders are not an assurance of legal compliance."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "disputes-between-users-quality-delay-and-defects",
+    "number": "12",
+    "title": "Disputes Between Users: Quality, Delay and Defects",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "12.1 Disputes about work quality, delay, cost, defects, payments, materials or Workers are between the users concerned. Crew&Build is not an arbitrator, does not adjudicate, and is not liable for outcomes."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "12.2 ",
+       {
+        "b": "Suggested steps."
+       }
+      ]
+     },
+     {
+      "type": "list",
+      "ordered": true,
+      "items": [
+       [
+        "Record the issue with photos, dates and written notice to the other party (the Defect Tracker can help)."
+       ],
+       [
+        "Contractors must respond to Defect reports raised on the Platform within 21 days and offer a reasonable remedy period."
+       ],
+       [
+        "Try mediation, including pre-litigation mediation under the Mediation Act, 2023, or any dispute process in your contract."
+       ],
+       [
+        "If the matter is still unresolved, use the legal route that fits: a Consumer Disputes Redressal Commission under the Consumer Protection Act, 2019 (for deficiency in service or defective goods); the State RERA Authority (for promoters and builders); arbitration under your contract; or the civil courts."
+       ]
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "12.3 ",
+       {
+        "b": "Optional facilitation."
+       },
+       " At our discretion and without liability, we may help users communicate, share relevant Platform records with the other party, or record Defect-response metrics on a Business User’s profile. We may suspend Business Users who repeatedly fail to respond. Facilitation does not create any duty to resolve the dispute or to compensate anyone."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "12.4 Users must cooperate reasonably, and we may share your relevant details with the other party to help resolve a dispute."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "intellectual-property-and-user-content",
+    "number": "13",
+    "title": "Intellectual Property and User Content",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "13.1 ",
+       {
+        "b": "Our IP."
+       },
+       " The Platform, software, Tools, algorithms (including the Trust Score and benchmark methodologies), BOQ templates, rate databases, price indices, design, text, graphics, and the names and logos “Crew&Build” and “Crew&Build Verified” belong to Crew&Build or its licensors and are protected under the Copyright Act, 1957, the Trade Marks Act, 1999 and other laws. We give you a limited, personal, non-exclusive, non-transferable, revocable license to use the Platform as these Terms allow."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "13.2 ",
+       {
+        "b": "Restrictions."
+       },
+       " You must not copy, scrape, resell, sublicense, create derivative works from, reverse-engineer or bulk-extract our data or Tools, remove proprietary notices, or use our marks without permission."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "13.3 ",
+       {
+        "b": "Outputs you generate."
+       },
+       " You may use BOQs, estimates, quotes, invoices and reports you generate for your own Projects and business, and may share them with the other party to that Project. The underlying templates, rate data and methodology remain ours. You may not resell bulk outputs as a standalone product."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "13.4 ",
+       {
+        "b": "Your Content."
+       },
+       " You own the Content you submit (including your designs, plans, photos, rate cards, portfolio and reviews). You confirm that you have the rights and consents needed to submit it. If it includes drawings by an architect or designer, you confirm that you may use and share them. If photos show people (for example Workers or occupants) or private premises, you confirm that you have their consent."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "13.5 ",
+       {
+        "b": "License to us."
+       },
+       " You give Crew&Build a worldwide, non-exclusive, royalty-free, sub-licensable license to host, store, reproduce, format, display and distribute your Content on and through the Platform to run, secure, support and improve it. For ",
+       {
+        "b": "aggregated and de-identified data"
+       },
+       " derived from Content and use (data that cannot identify you), the license is perpetual and irrevocable, so that we can produce benchmarks, indices and analytics. Personal data is handled only under the Privacy Policy and the DPDP Act. The license for other Content ends when you delete it, except for copies in backups, items already shared with others, and aggregated data."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "13.6 ",
+       {
+        "b": "Project photos."
+       },
+       " We will not use a Homeowner’s Site photos for marketing without consent. A Business User’s portfolio photos are shown publicly as the Business User chooses. We may blur faces or sensitive details."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "13.7 ",
+       {
+        "b": "Feedback."
+       },
+       " If you suggest improvements, we may use them without obligation to you."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "13.8 ",
+       {
+        "b": "Reviews."
+       },
+       " We may display, moderate or remove reviews that breach these Terms."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "13.9 ",
+       {
+        "b": "Infringement complaints."
+       },
+       " If you believe Content infringes your rights, send the Grievance Officer your contact details, identification of the work and of the infringing material, and a statement of your rights. We may remove the Content and give the uploader an opportunity to respond. We may terminate repeat infringers."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "third-party-services",
+    "number": "14",
+    "title": "Third-Party Services",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "14.1 The Platform works with third-party services (payment gateways, KYC partners, maps, WhatsApp and messaging, hosting) and may link to third-party sites. They are governed by their own terms and privacy practices, and Crew&Build is not responsible for them."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "disclaimers",
+    "number": "15",
+    "title": "Disclaimers",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "15.1 To the fullest extent permitted by law, the Platform and Tools are provided “as is” and “as available”. We do not warrant that they are uninterrupted, error-free, secure, complete or current, that live prices are up to date, or that any Lead, quote, Supplier, score or estimate will meet your needs."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "15.2 We make no promise about the quality, safety, legality, timeliness or price of any Project, Contractor, Service Professional, Supplier, Worker, material or Content. Statistics, testimonials and coverage figures on the Platform are illustrative."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "15.3 Nothing in these Terms excludes rights you have as a consumer under the Consumer Protection Act, 2019, or any liability that cannot be excluded by law."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "limitation-of-liability",
+    "number": "16",
+    "title": "Limitation of Liability",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "16.1 To the fullest extent permitted by Applicable Law, Crew&Build is not liable for any indirect, incidental, special, consequential or punitive loss, or for loss of profit, revenue, business, goodwill, opportunity or data."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "16.2 Crew&Build is not liable for the acts, omissions or defaults of any user or third party, including: construction defects, structural failure, delays, cost overruns, abandonment of work, non-payment, poor workmanship, and substandard or short-supplied materials; injury, illness or death of any Worker or other person at or near a Site; damage to property, including neighboring property; wage, PF/ESIC, tax or other statutory defaults; fraud or misrepresentation by a user; and third-party claims."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "16.3 ",
+       {
+        "b": "Cap."
+       },
+       " Subject to Section 16.4, Crew&Build total liability to you for all claims relating to the Platform is limited to:"
+      ]
+     },
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       [
+        "for users who pay us nothing (including Homeowners): ₹1,000;"
+       ],
+       [
+        "for paid subscribers: the fees you paid to us in the 3 months before the event giving rise to the claim; and"
+       ],
+       [
+        "for construction defects, Site accidents and defaults by contractors, suppliers or other third parties: nil, because Crew&Build is not a party to any Engagement."
+       ]
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "16.4 ",
+       {
+        "b": "Exclusions."
+       },
+       " Nothing in these Terms limits liability for fraud, willful misconduct, death or personal injury caused by Crew&Build own negligence, or any liability that cannot be limited under Applicable Law, including the Consumer Protection Act, 2019."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "16.5 The limits in this section reflect the free or low-cost nature of the Platform and the allocation of risk between the parties."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "indemnification",
+    "number": "17",
+    "title": "Indemnification",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "17.1 ",
+       {
+        "b": "Business Users."
+       },
+       " You will defend and indemnify Crew&Build, its directors, officers, employees and affiliates against claims, losses, penalties, damages, costs and reasonable legal fees arising from: your breach of these Terms or Applicable Law; your Content; any Engagement or supply contract; accidents, injury or death of Workers or third parties arising from your operations; any wage, PF/ESIC, welfare-cess, tax or other statutory liability relating to your Workers or business; data-protection breaches concerning Worker or Lead data you handle; and your fraud, negligence or misrepresentation."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "17.2 ",
+       {
+        "b": "Homeowners."
+       },
+       " You will indemnify Crew&Build against losses arising from your breach of these Terms, false information, unlawful Content, or violation of Applicable Law (including unsafe Site conditions you create and statutory duties you owe as owner or employer)."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "17.3 ",
+       {
+        "b": "Process."
+       },
+       " We will notify you promptly of a claim. You may control the defense with counsel reasonably acceptable to us, but may not settle in a way that admits fault by Crew&Build without our consent. We will give reasonable cooperation at your cost."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "force-majeure",
+    "number": "18",
+    "title": "Force Majeure",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "18.1 Neither party is liable for failure or delay caused by events beyond its reasonable control, including natural disasters (flood, cyclone, earthquake, extreme monsoon), epidemic or pandemic, fire, war, terrorism, riot, strike or bandh, government orders and construction or sand-mining restrictions (including pollution-control bans), change of law, shortages of materials or labor, power, telecom, internet, cloud or payment-system failure, and cyber-attack despite reasonable safeguards."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "18.2 The affected party must act reasonably to reduce the impact. Fees already due remain payable. If the event lasts more than 60 days, either party may end the affected service without liability, with a refund of prepaid fees for the unused period."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "18.3 This section governs Crew&Build relationship with you. Users should provide for force majeure in their own contracts; Crew&Build is not responsible for how it applies between them."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "suspension-and-termination",
+    "number": "19",
+    "title": "Suspension and Termination",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "19.1 You may stop using the Platform and delete your account at any time (for paid plans, see Sections 9 and 10)."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "19.2 We may suspend or terminate access, with notice where practicable, if you breach these Terms or Applicable Law; give false verification information; are the subject of credible complaints about safety, wages or fraud; fail to pay; or if a court or authority requires it. We may also end a free account, or the Platform generally, on [30] days’ notice."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "19.3 On termination, your access ends and your public profile is removed. Obligations that arose before termination continue, and we retain data as set out in the Privacy Policy. You may export your records for [30] days after closure unless the law or a legitimate dispute prevents it."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "19.4 Sections that by their nature should survive will survive, including Sections 3, 13, 15 to 17, 21 and 22."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "grievance-redressal",
+    "number": "20",
+    "title": "Grievance Redressal",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "20.1 ",
+       {
+        "b": "Grievance Officer"
+       },
+       " (under the IT Intermediary Rules, 2021 and the Consumer Protection (E-Commerce) Rules, 2020)"
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "Name: [Grievance Officer Name] · Designation: [Designation]"
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "Address: Crew&Build Technologies Pvt. Ltd., [Building Name, Street Address], Hyderabad, Telangana — 500 081"
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "Email: [support@crewnbuild.com] · Phone: [+91-628121628]"
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "Hours: [Monday to Friday, 10:00 AM – 7:00 PM IST], business days"
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "20.2 Write with your name, contact details, account details and a clear description of the problem. We will give you a reference number, acknowledge within 24 hours and aim to resolve within 15 days, and in any case within the time the law prescribes."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "20.3 This channel is for complaints about Content, accounts, scores or indicators, services, fees, wage, safety or welfare concerns, and IP complaints. Privacy requests go to the Data Protection Officer (support@crewnbuild.com) as set out in the Privacy Policy."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "governing-law-and-dispute-resolution",
+    "number": "21",
+    "title": "Governing Law and Dispute Resolution",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "21.1 ",
+       {
+        "b": "Governing law."
+       },
+       " These Terms are governed by the laws of India."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "21.2 ",
+       {
+        "b": "Step 1: talk to us."
+       },
+       " Send a written notice describing the dispute to support@crewnbuild.com (and, if relevant, use Section 20). The parties will try in good faith to resolve it within 30 days."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "21.3 ",
+       {
+        "b": "Step 2: mediation (Business Users)."
+       },
+       " If the dispute is unresolved, the parties may try mediation under the Mediation Act, 2023 for a further 30 days. [Optional]"
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "21.4 ",
+       {
+        "b": "Step 3: arbitration (Business Users)."
+       },
+       " A dispute with a Business User involving a claim above ₹[50,000] that is not resolved under Steps 1 and 2 will be finally settled by arbitration under the Arbitration and Conciliation Act, 1996. There will be a sole arbitrator agreed by the parties, failing which one will be appointed under Section 11 of that Act [or by [arbitral institution]]. The ",
+       {
+        "b": "seat and venue are [Hyderabad, Telangana]"
+       },
+       ", the language is English, and the proceedings are confidential. The award is final and binding."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "21.5 ",
+       {
+        "b": "Homeowners and other consumers."
+       },
+       " Nothing in these Terms limits your right as a “consumer” to approach a Consumer Disputes Redressal Commission under the Consumer Protection Act, 2019, including by e-filing, in the place the Act allows. We will not require a consumer to arbitrate a dispute that falls within a Commission’s jurisdiction. A consumer and Crew&Build may agree to mediation or arbitration after a dispute arises."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "21.6 ",
+       {
+        "b": "Courts."
+       },
+       " Subject to the above, the courts at [Hyderabad, Telangana] have exclusive jurisdiction over any matter that is not referred to arbitration, to support arbitration and enforce awards, and for urgent interim relief (including to protect intellectual property or confidential information). Claims with a Business User of ₹[50,000] or less are decided by those courts."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "21.7 Nothing in this Section stops a user from reporting a matter to a regulator or authority."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "general",
+    "number": "22",
+    "title": "General",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "22.1 ",
+       {
+        "b": "Entire agreement."
+       },
+       " These Terms, the Privacy Policy and any supplementary terms are the entire agreement between you and Crew&Build on their subject matter."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "22.2 ",
+       {
+        "b": "Severability."
+       },
+       " If any provision is held invalid or unenforceable, the rest remains in force and that provision is limited to the minimum extent required."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "22.3 ",
+       {
+        "b": "No waiver."
+       },
+       " A delay or failure to enforce a right is not a waiver of it."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "22.4 ",
+       {
+        "b": "Assignment."
+       },
+       " You may not assign these Terms. We may assign them to an affiliate or to a successor to our business."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "22.5 ",
+       {
+        "b": "Relationship."
+       },
+       " The parties are independent. These Terms give no rights to third parties except the persons indemnified under Section 17."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "22.6 ",
+       {
+        "b": "Notices."
+       },
+       " We may notify you by email, SMS, WhatsApp, in-app notice or on the Platform. Notices to us go to support@crewnbuild.com, with a copy to the registered office. Email notices are treated as received 24 hours after sending."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "22.7 ",
+       {
+        "b": "Change in law."
+       },
+       " If the Labor Codes, the DPDP Rules or other laws change or new rules take effect, we may update these Terms to stay compliant, subject to Section 1.5."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "22.8 ",
+       {
+        "b": "Interpretation."
+       },
+       " Headings are for convenience. “Including” means “including without limitation”."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "contact-us",
+    "number": null,
+    "title": "Contact Us",
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       [
+        "General support: info@crewnbuild.com"
+       ],
+       [
+        "Legal and compliance: support@crewnbuild.com"
+       ],
+       [
+        "Grievance Officer: support@crewnbuild.com"
+       ],
+       [
+        "Privacy and DPDP requests: support@crewnbuild.com"
+       ],
+       [
+        "Registered office: Crew&Build powered by Tryovate LLP., [MJR Magnifique, Manikonda], Hyderabad, Telangana — 500 081, India · CIN [ACN-3703]"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "privacy": {
+  "title": "Privacy Policy",
+  "version": "1.1",
+  "effectiveDate": "20 November 2026",
+  "lastUpdated": "20 November 2026",
+  "sections": [
+   {
+    "id": "who-we-are-and-what-this-policy-covers",
+    "number": "1",
+    "title": "Who We Are and What This Policy Covers",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "1.1 Crew&Build powered by Tryovate LLP . (CIN [ACN-3703]), with its registered office at [MJR Magnifique, Manikonda], Hyderabad, Telangana — 500 081, India (“Crew&Build”, “we”, “us”), operates crewnbuild.com and related websites, apps, tools and messaging services (the “Platform”). The Platform is a technology marketplace that connects Homeowners, Contractors and Service Professionals (such as civil engineers, plumbers, electricians, painters and labor suppliers) and Material Suppliers, and gives each of them planning, estimation and business tools."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "1.2 For the personal data we decide how and why to process, we are the “Data Fiduciary” under the Digital Personal Data Protection Act, 2023 (“DPDP Act”). In one situation we act only as a “Data Processor”: when a user enters personal data about Workers or clients into our tools (see Section 6)."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "1.3 This Policy applies to everyone who visits or uses the Platform, including Homeowners, Contractors and Service Professionals, Suppliers, newsletter subscribers, and people whose data other users enter on the Platform (such as Workers)."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "1.4 We follow: the DPDP Act and the DPDP Rules, 2025 (which are being brought into force in phases, with the core obligations applying from May 2027; we treat them as our standard now); the Information Technology Act, 2000 and the SPDI Rules, 2011 (while they remain in force); the CERT-In Directions, 2022; the Aadhaar Act, 2016; the Consumer Protection Act, 2019 and E-Commerce Rules, 2020; and the IT (Intermediary Guidelines and Digital Media Ethics) Rules, 2021."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "1.5 Read this Policy together with our Terms and Conditions. Capitalized terms not defined here have the meaning given in the Terms."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "personal-data-we-collect",
+    "number": "2",
+    "title": "Personal Data We Collect",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "2.1 ",
+       {
+        "b": "From everyone."
+       },
+       " Device and usage data: IP address, device type, operating system, browser, language, pages viewed, referral source, crash logs, time stamps, approximate location derived from your IP address, and cookie identifiers."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "2.2 ",
+       {
+        "b": "Homeowners."
+       }
+      ]
+     },
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       [
+        "Tool inputs. Calculators and planners (cost estimator, material quantity, stamp duty, loan, TDS, capital gains, solar, Vastu, budget tracker and similar) run on your device. Income, property price and budget figures you type in are not sent to our servers unless you choose to save them to your account, share them, or submit them with an enquiry."
+       ],
+       [
+        "Account data. Name, mobile number (verified by OTP), email address, city and preferred language."
+       ],
+       [
+        "Project enquiry data (only if you ask for quotes or contractor contact). Plot and built-up area, budget range, city, PIN code or site location, quality tier, timeline, project description, drawings or photos you upload, and your contact details."
+       ],
+       [
+        "Project records you save. Budget-versus-actual entries, defect reports (descriptions, photos, dates, correspondence), maintenance reminders and any Labour Wage Register entries."
+       ],
+       [
+        "Support communications. Messages, tickets and, if calls are recorded, recordings (we tell you at the start of the call)."
+       ]
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "2.3 ",
+       {
+        "b": "Contractors and Service Professionals."
+       }
+      ]
+     },
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       [
+        "Identity and contact: name, photograph, mobile number, email address."
+       ],
+       [
+        "Business and professional: firm name and type, GSTIN, PAN where needed for invoicing, trade or professional registrations and licenses, service areas, work types, rate cards, portfolio and project history, ratings, reviews and defect-response record."
+       ],
+       [
+        "Verification (KYC): identity verification through a method permitted by law, which may be Aadhaar-based (see Section 7). We keep the verification result, a name-match outcome and a non-reversible token. We do not keep your full Aadhaar number, biometrics or the verification file beyond the verification session [confirm with KYC partner]."
+       ],
+       [
+        "Financial: subscription and lead-credit payment records, meaning transaction ID, amount, status, masked card, UPI or bank reference, billing and GST details, and e-mandate details. Card numbers, CVV and UPI PINs are handled by our payment gateway and never reach us."
+       ],
+       [
+        "Operational: Leads viewed, accepted and expired, and your use of project dashboards, BOQs, quotes, invoices and activity logs."
+       ]
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "2.4 ",
+       {
+        "b": "Suppliers."
+       },
+       " Business name, authorized signatory’s name and contact details, GSTIN (verified against the GST portal), PAN where needed for invoicing, address, material categories, service areas, rate cards, enquiry history and listing-payment records."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "2.5 ",
+       {
+        "b": "Workers and other individuals whose data users enter."
+       },
+       " Contractors, Service Professionals and Homeowners may enter details of Workers (including daily-wage laborers) into the Labor Wage Register: name, mobile number, trade or skill, attendance, wage rate, advances, pay slips, bank or UPI details for payment, and, if the user chooses, identifiers such as UAN, ESIC or e-Shram numbers. Incident reports may include injury details, which is health information. We receive this data from the user, not from the Worker."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "2.6 ",
+       {
+        "b": "Location data."
+       },
+       " The site address, PIN code or map pin you provide; approximate location from your IP address; and precise device location only if you grant permission, which you can withdraw in your device settings. We use location for city-specific rates, permit guidance and nearby Contractors and Suppliers."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "2.7 ",
+       {
+        "b": "Data from other sources."
+       },
+       " The GST portal and verification partners; public RERA portal records about registered builders and promoters (used to compute the RERA Builder Trust Score); payment gateways; messaging providers such as WhatsApp; analytics providers; and public sources used to verify business details."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "2.8 ",
+       {
+        "b": "Sensitive data."
+       },
+       " We do not intentionally ask for health, caste, religion, political belief, sexual orientation or biometric data. Passwords, financial details and any incident or health details a user enters are given enhanced security as “sensitive personal data or information” under the SPDI Rules."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "why-we-use-your-data-and-on-what-basis",
+    "number": "3",
+    "title": "Why We Use Your Data and on What Basis",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "3.1 We process personal data only with your consent or for the limited “legitimate uses” the DPDP Act allows (Section 7 of the Act), such as complying with a legal obligation or court order, or using data you voluntarily gave us for a purpose you requested. For each purpose:"
+      ]
+     },
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       [
+        {
+         "b": "Create and secure your account; sign you in by OTP."
+        },
+        " Basis: your consent."
+       ],
+       [
+        {
+         "b": "Provide Tools, saved projects, reminders and share cards."
+        },
+        " Basis: your consent and the purpose you requested."
+       ],
+       [
+        {
+         "b": "Match you with Contractors, Service Professionals or Suppliers."
+        },
+        " We pass a Homeowner’s enquiry to matching Business Users and show Business User profiles to Homeowners. Basis: your explicit consent when you submit the enquiry or create the listing."
+       ],
+       [
+        {
+         "b": "Verify identity and businesses, prevent fraud and protect safety"
+        },
+        " (GST checks, KYC, defect and complaint records, responding to safety incidents). Basis: your consent; legal obligations; and, where permitted, legitimate uses."
+       ],
+       [
+        {
+         "b": "Process payments, issue GST invoices and keep accounts."
+        },
+        " Basis: your consent; tax and company-law obligations."
+       ],
+       [
+        {
+         "b": "Communicate with you."
+        },
+        " Service messages (OTPs, receipts, lead alerts, defect notices, reminders) go with the service you asked for. Marketing and newsletters (such as Crew&Build Weekly) need your separate consent, which you can withdraw at any time."
+       ],
+       [
+        {
+         "b": "Generate scores, benchmarks and rankings"
+        },
+        " (RERA Builder Trust Score, quote benchmarks, defect-resolution rates, supplier placement). Basis: consent and public-record data. These are automated assessments, and you can ask for human review (Section 8)."
+       ],
+       [
+        {
+         "b": "Support, dispute facilitation and enforcing our Terms."
+        },
+        " Basis: consent; legal obligations; establishing or defending legal claims."
+       ],
+       [
+        {
+         "b": "Improve the Platform and publish aggregated insights"
+        },
+        " (for example, a Construction Cost Index). We use de-identified or aggregated data that cannot identify you."
+       ],
+       [
+        {
+         "b": "Security, logs and legal compliance"
+        },
+        " (CERT-In requirements, requests from authorities, and statutory reporting that applies to us as an intermediary or aggregator). Basis: legal obligations."
+       ]
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "3.2 ",
+       {
+        "b": "Consent."
+       },
+       " We ask for consent through a clear notice in plain language, separately for each purpose, by a clear affirmative action. We will not make consent to unrelated purposes a condition of using the core service. For data collected before the notice requirements start to apply, we will send you an equivalent notice as soon as reasonably practicable. When Consent Managers become available under the DPDP Rules, you may use one to manage your consent."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "3.3 We do not sell personal data. We do not take decisions that legally affect you solely by automated means without a route to human review."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "who-we-share-data-with",
+    "number": "4",
+    "title": "Who We Share Data With",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "4.1 ",
+       {
+        "b": "Contractors, Service Professionals and Suppliers."
+       },
+       " When you submit an enquiry or ask us to connect you, we share the details needed, typically name, mobile number, city, project size, budget range and timeline. Contractors see contact details only after they accept a Lead. Each Business User then acts as an independent Data Fiduciary for what it receives and must use it only for your enquiry. Business User profile information (firm name, services, city, verification status, ratings) is visible to Homeowners."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "4.2 ",
+       {
+        "b": "Our service providers (Data Processors)."
+       },
+       " Payment gateways [name], KYC and verification partners [name], cloud hosting [provider and region], SMS, email and WhatsApp providers, analytics, customer-support, fraud-prevention and accounting tools, and professional advisers. They process data only on our instructions under written contracts with confidentiality and security obligations."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "4.3 ",
+       {
+        "b": "Government, regulators and courts."
+       },
+       " Where required by law or a lawful order, for example to tax, labor, social-security (such as worker registration or aggregator reporting), RERA and law-enforcement authorities, CERT-In, courts and the Data Protection Board of India, or to establish, exercise or defend legal claims."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "4.4 ",
+       {
+        "b": "Business transfers."
+       },
+       " In a merger, acquisition, financing or sale of assets, data may pass to the successor, who must honor this Policy. We will tell you about material changes."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "4.5 ",
+       {
+        "b": "At your direction."
+       },
+       " For example, when you share a WhatsApp progress card or a pay slip. Once shared, the recipient’s and WhatsApp’s own practices apply."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "4.6 ",
+       {
+        "b": "Aggregated insights."
+       },
+       " Statistics that cannot identify you."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "4.7 ",
+       {
+        "b": "What we never do."
+       },
+       " We never sell personal data, share your financial tool inputs, share Aadhaar details, or receive your card or UPI credentials."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "4.8 ",
+       {
+        "b": "Transfers outside India."
+       },
+       " Primary storage is in India [cloud region]. Some processors (for example email or analytics) may process data outside India. We transfer data abroad only as the DPDP Act permits (not to any country the Government restricts) and with contractual safeguards."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "cookies-and-similar-technologies",
+    "number": "5",
+    "title": "Cookies and Similar Technologies",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "5.1 We use essential cookies (login, security, load balancing), preference cookies (language, city), analytics cookies and, only with your opt-in, marketing cookies. You can manage them through the cookie banner or your browser. We do not track children or target advertising at them."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "worker-data-and-other-people-s-data",
+    "number": "6",
+    "title": "Worker Data and Other People’s Data",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "6.1 When a Contractor, Service Professional or Homeowner enters personal data about a Worker or client, ",
+       {
+        "b": "that user is the Data Fiduciary"
+       },
+       " and Crew&Build is their ",
+       {
+        "b": "Data Processor"
+       },
+       ". We process that data only to provide the Tool they use, on their instructions, under our Terms."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "6.2 Users must: (a) have a lawful basis to enter the data; (b) give each Worker a clear notice, in a language the Worker understands, of what is recorded and why; (c) collect only what is necessary (please do not enter full Aadhaar numbers or biometric data); (d) keep data accurate; (e) never record data of children or of anyone engaged in breach of the law; and (f) honor Workers’ requests."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "6.3 A Worker who wants to see, correct or erase a record should first contact the Contractor or Homeowner who entered it. A Worker can also write to support@crewnbuild.com, and we will pass the request to the responsible user and help it be actioned."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "6.4 We do not use Worker data for our own marketing and do not contact Workers directly, except for security, legal compliance and de-identified analytics. If Crew&Build later offers services directly to Workers, we will publish a separate notice."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "aadhaar-and-identity-verification",
+    "number": "7",
+    "title": "Aadhaar and Identity Verification",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "7.1 Verification is needed for the “Verified” badge on Contractor, Service Professional and Supplier profiles. Aadhaar-based verification is ",
+       {
+        "b": "voluntary"
+       },
+       ". Where available, you may choose another officially valid document [for example PAN, driving license or voter ID; confirm]. Homeowners are not asked for Aadhaar."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "7.2 We verify through a UIDAI-permitted route (such as offline verification or Digi Locker through [KYC partner]) and do not collect your Aadhaar number or biometrics ourselves."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "7.3 We do not store full Aadhaar numbers or biometrics, never display Aadhaar numbers publicly, and handle Aadhaar-related data as the Aadhaar Act, 2016 requires. We keep only the verification status, name-match outcome, [last four digits] and a non-reversible token."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "7.4 If you withdraw consent, we will delete the verification data (subject to Section 9) and remove your Verified badge."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "your-rights",
+    "number": "8",
+    "title": "Your Rights",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "8.1 You have these rights under the DPDP Act:"
+      ]
+     },
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       [
+        {
+         "b": "Information (Section 11):"
+        },
+        " a summary of the personal data we process and our processing activities, and the identities of other Data Fiduciaries and Data Processors with whom we have shared it."
+       ],
+       [
+        {
+         "b": "Correction, completion, updating and erasure (Section 12):"
+        },
+        " we will correct or update inaccurate or incomplete data and erase data you ask us to, unless we must keep it for the specified purpose or to comply with law."
+       ],
+       [
+        {
+         "b": "Withdraw consent (Section 6):"
+        },
+        " at any time, as easily as you gave it, through account settings or by email. Withdrawal does not affect processing already done, and some features may stop working. We will stop processing and ask our Processors to stop, unless the law requires us to retain the data."
+       ],
+       [
+        {
+         "b": "Grievance redressal (Section 13):"
+        },
+        " first to our Data Protection Officer (Section 12 below) and, if you are not satisfied, to the Data Protection Board of India."
+       ],
+       [
+        {
+         "b": "Nominate (Section 14):"
+        },
+        " another individual to exercise your rights if you die or become incapacitated."
+       ],
+       [
+        {
+         "b": "Review of automated assessments:"
+        },
+        " ask for a human review of a score or ranking that affects you."
+       ],
+       [
+        {
+         "b": "Marketing opt-out:"
+        },
+        " use the unsubscribe link, reply “STOP” on WhatsApp, or change account settings. Service messages continue."
+       ]
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "8.2 ",
+       {
+        "b": "How to exercise your rights."
+       },
+       " Email support@crewnbuild.com with a subject line such as “Data Access Request”, “Data Correction Request”, “Data Erasure Request”, “Withdraw Consent” or “Nomination”, or use Privacy Settings in your account. We may ask you to verify your identity first. We do not charge a fee."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "8.3 ",
+       {
+        "b": "Timelines."
+       },
+       " We acknowledge within 72 hours and aim to resolve within 30 days, and in any case within the period prescribed by law."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "8.4 ",
+       {
+        "b": "Your duties (Section 15 of the DPDP Act)."
+       },
+       " Provide only authentic information, do not impersonate anyone, do not suppress material information, and do not make false or frivolous complaints."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "how-long-we-keep-data",
+    "number": "9",
+    "title": "How Long We Keep Data",
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       [
+        {
+         "b": "Active account data:"
+        },
+        " while your account is active and for 3 years afterwards (contract, limitation and dispute purposes)."
+       ],
+       [
+        {
+         "b": "Verification (KYC) records of Contractors, Service Professionals and Suppliers:"
+        },
+        " [5] years after account closure, for fraud prevention, audit and legal claims."
+       ],
+       [
+        {
+         "b": "Payment and invoice records:"
+        },
+        " 8 years (company-law and tax record-keeping)."
+       ],
+       [
+        {
+         "b": "Defect reports:"
+        },
+        " up to 5 years from the possession date, to support warranty and structural-defect rights (such as the 5-year period under Section 14(3) of the RERA Act). You may delete earlier."
+       ],
+       [
+        {
+         "b": "Usage, security and analytics logs:"
+        },
+        " 13 months, which covers the minimum log-retention periods under the DPDP Rules and the CERT-In Directions."
+       ],
+       [
+        {
+         "b": "Worker data and project records you enter:"
+        },
+        " until you delete them or close your account. Please export statutory registers first; keeping them as the law requires is your responsibility."
+       ],
+       [
+        {
+         "b": "Marketing preferences:"
+        },
+        " until you withdraw consent."
+       ],
+       [
+        {
+         "b": "Deleted accounts:"
+        },
+        " personal data is erased within 30 days, except data we must retain by law or for legal claims, which is kept restricted and erased when no longer needed. Backups are overwritten within [90] days."
+       ],
+       [
+        {
+         "b": "Inactive accounts:"
+        },
+        " if an account has been inactive for [3] years, we will tell you before erasing it."
+       ]
+      ]
+     }
+    ]
+   },
+   {
+    "id": "how-we-protect-data",
+    "number": "10",
+    "title": "How We Protect Data",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "10.1 We maintain reasonable security safeguards (as required by the DPDP Act, the DPDP Rules and the SPDI Rules), including: encryption in transit and at rest; role-based access, multi-factor authentication for staff and audit logging; hashing, masking or tokenization of sensitive identifiers; PCI-DSS compliant payment processing; vulnerability scanning and penetration testing; secure development and change control; backups and disaster recovery; vendor due diligence; and staff training and confidentiality obligations. [Align with ISO/IEC 27001; confirm.]"
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "10.2 ",
+       {
+        "b": "Breaches."
+       },
+       " If a personal data breach occurs, we will inform affected users and the Data Protection Board of India as the law requires, describing what happened, the likely consequences and what you can do. We also report cyber incidents to CERT-In within the prescribed time."
+      ]
+     },
+     {
+      "type": "p",
+      "parts": [
+       "10.3 ",
+       {
+        "b": "Your part."
+       },
+       " Keep OTPs and passwords private, log out on shared devices, and tell us at once if you suspect misuse. No system is completely secure."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "children",
+    "number": "11",
+    "title": "Children",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "11.1 The Platform is for adults (18 and over). We do not knowingly collect children’s data. Users must not enter a child’s data in the Labor Register. If we learn that we hold a child’s data without the verifiable parental consent required by Section 9 of the DPDP Act, we will delete it. We do not track children, monitor their behavior or target advertising at them."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "changes-to-this-policy",
+    "number": "12",
+    "title": "Changes to This Policy",
+    "blocks": [
+     {
+      "type": "p",
+      "parts": [
+       "13.1 We may update this Policy. For material changes we will notify you by email, in-app notice or website banner at least [15] days in advance and, where the law requires, ask for fresh consent. Earlier versions are available on request."
+      ]
+     }
+    ]
+   },
+   {
+    "id": "contact-us",
+    "number": "13",
+    "title": "Contact Us",
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       [
+        "Privacy and DPDP requests: info@crewnbuild.com"
+       ],
+       [
+        "General support: support@crewnbuild.com"
+       ],
+       [
+        "Legal and compliance: support@crewnbuild.com"
+       ],
+       [
+        "Registered office: Crew&Build powered by Tryovate LLP. [MJR Magnifique, Manikonda], Hyderabad, Telangana — 500 081, India · CIN [ACN-3703] ·"
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ }
 }
