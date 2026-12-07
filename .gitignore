@@ -34,3 +34,6 @@ credentials.json
 
 # macOS files
 .DS_Store
+
+# Tracked in git; EAS must upload it too or the runtime fingerprint differs from local
+!android/app/debug.keystore
