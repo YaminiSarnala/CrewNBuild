@@ -1,4 +1,5 @@
 import { apiClient, sessionTokens } from './client'
+import { apiRole } from '../utils/roles'
 
 export async function loginUser(credentials) {
   const response = await apiClient.post('/auth/login', {
@@ -9,12 +10,14 @@ export async function loginUser(credentials) {
 }
 
 export async function signupUser(profileDetails) {
-  const response = await apiClient.post('/auth/signup', profileDetails)
+  // The server now calls builders BUILDER (see utils/roles).
+  const response = await apiClient.post('/auth/signup', { ...profileDetails, role: apiRole(profileDetails.role) })
   return { ...response.data, ...sessionTokens(response) }
 }
 
 export async function completeUserProfile(profileDetails) {
-  const response = await apiClient.patch('/auth/complete-profile', profileDetails)
+  const body = profileDetails?.role ? { ...profileDetails, role: apiRole(profileDetails.role) } : profileDetails
+  const response = await apiClient.patch('/auth/complete-profile', body)
   return response.data
 }
 

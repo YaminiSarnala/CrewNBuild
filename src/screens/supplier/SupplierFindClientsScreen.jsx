@@ -9,7 +9,7 @@
 // is managed in Requests.
 import { useCallback, useMemo, useState } from 'react'
 import { View, Text, Pressable } from 'react-native'
-import { useSelector } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
 import { useFocusEffect } from '@react-navigation/native'
 import { Briefcase, CheckCircle2, ChevronRight, Clock, Eye, House as Home, MapPin, Send, Star } from 'lucide-react-native'
 import { Section, StackScreenShell } from '../../components/builder/BuilderUi'
@@ -26,7 +26,12 @@ import { formatDate } from '../../utils/formatters'
 import { COLORS } from '../../theme/tokens'
 import { createStyles } from '../../theme/createStyles'
 import { CountTabs } from './orders/orderParts'
+import { markSupplierClientsSeen } from './clients/SupplierNavCards'
+import { LocationSheet } from '../contractor/ContractorLeadsScreen'
+import { toast } from '../../components/Toast'
+import { mergeUser } from '../../store/authSlice'
 import { Avatar, ClientProfileSheet, RequestStatusLine, clientRequestKey, useClientRequestActions } from './clients/clientParts'
+import { isBuilderRole } from '../../utils/roles'
 
 export default function SupplierFindClientsScreen({ navigation }) {
   const { t, td } = useLanguage()
@@ -37,10 +42,17 @@ export default function SupplierFindClientsScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false)
   const [tab, setTab] = useState('builders')
   const [profile, setProfile] = useState(null)
+  const [locationOpen, setLocationOpen] = useState(false)
+  const dispatch = useDispatch()
 
   const load = useCallback(async () => {
     const [clientResult, requestResult] = await Promise.allSettled([fetchSupplierClients(userCountry(user)), fetchIncomingRequests()])
-    if (clientResult.status === 'fulfilled') setClients(Array.isArray(clientResult.value) ? clientResult.value : [])
+    if (clientResult.status === 'fulfilled') {
+      const list = Array.isArray(clientResult.value) ? clientResult.value : []
+      setClients(list)
+      // Shown here, so no longer "new" on the dashboard's Find Clients card (web).
+      markSupplierClientsSeen(user, list)
+    }
     if (requestResult.status === 'fulfilled') setRequests(Array.isArray(requestResult.value) ? requestResult.value : [])
     setStatus(clientResult.status === 'fulfilled' ? 'ready' : (current) => (current === 'ready' ? 'ready' : 'error'))
   }, [user])
@@ -70,7 +82,7 @@ export default function SupplierFindClientsScreen({ navigation }) {
   const ownerRequests = incoming('OWNER_TO_SUPPLIER')
   const builderRequests = incoming('CONTRACTOR_TO_SUPPLIER')
   const ownerClients = discoverable.filter((client) => client.type === 'OWNER')
-  const builderClients = discoverable.filter((client) => client.type === 'CONTRACTOR')
+  const builderClients = discoverable.filter((client) => isBuilderRole(client.type))
   const tabs = [
     { id: 'houseowners', label: t('role.owner'), count: ownerRequests.length + ownerClients.length },
     { id: 'builders', label: t('role.builder'), count: builderRequests.length + builderClients.length },
@@ -183,6 +195,15 @@ export default function SupplierFindClientsScreen({ navigation }) {
     <StackScreenShell title={t('ui.findClients')} subtitle={t('dash.supplier.nearbyClients')} onBack={() => navigation.goBack()} refreshing={refreshing} onRefresh={onRefresh}>
       <Section style={{ gap: 12 }}>
         <CountTabs tabs={tabs} active={tab} onChange={setTab} />
+        {/* The pincode the nearby clients are matched on (web LocationLeadsButton), India only. */}
+        {String(userCountry(user)).toLowerCase() === 'india' ? (
+          <Pressable onPress={() => setLocationOpen(true)} style={styles.locationPill} accessibilityRole="button">
+            <MapPin size={12} color={COLORS.brand[700]} />
+            <Text style={styles.locationText}>
+              {user?.pincode ? `${t('location.leadsFor', { pincode: user.pincode })} · ${t('location.change')}` : t('location.setLocation')}
+            </Text>
+          </Pressable>
+        ) : null}
         {status === 'loading' ? <PanelState loading skeleton="cards" /> : status === 'error' ? (
           <View style={styles.empty}>
             <Text style={styles.emptyText}>Clients could not be loaded.</Text>
@@ -212,6 +233,16 @@ export default function SupplierFindClientsScreen({ navigation }) {
           onSendRequest={actions.send}
         />
       ) : null}
+      <LocationSheet
+        visible={locationOpen}
+        currentPincode={user?.pincode || ''}
+        onClose={() => setLocationOpen(false)}
+        onSaved={(updatedUser) => {
+          dispatch(mergeUser(updatedUser?.user || updatedUser || {}))
+          setLocationOpen(false)
+          toast.success(t('mobile.partners.locationSaved'))
+        }}
+      />
     </StackScreenShell>
   )
 }
@@ -249,4 +280,6 @@ const styles = createStyles((c) => ({
   emptyTitle: { fontSize: 14, fontFamily: 'Manrope_800ExtraBold', color: c.text },
   emptyText: { textAlign: 'center', fontSize: 12.5, lineHeight: 18, fontFamily: 'Inter_500Medium', color: c.textMuted },
   link: { fontSize: 13, fontFamily: 'Inter_700Bold', color: c.brandTextStrong },
+  locationPill: { flexDirection: 'row', alignItems: 'center', gap: 5.25, alignSelf: 'flex-start', borderRadius: 9999, borderWidth: 1, borderColor: c.brandBorderStrong, backgroundColor: c.brandSoft, paddingHorizontal: 10.5, paddingVertical: 5.25 },
+  locationText: { fontSize: 11, fontFamily: 'Inter_700Bold', color: c.brandTextStrong },
 }))

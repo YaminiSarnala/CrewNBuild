@@ -26,6 +26,7 @@ import { money, useSupplierCountry } from './products/productParts'
 import { StatusPill, lineTotal, statusLabel } from './orders/orderParts'
 import { Avatar } from './clients/clientParts'
 import { ToastHost } from '../../components/Toast'
+import { appRole, isBuilderRole } from '../../utils/roles'
 
 const PROJECT_STATUS_DOT = { active: '#10b981', pending: '#fbbf24', completed: '#0ea5e9' }
 const PROJECT_STATUS_KEYS = { active: 'ui.status.active', pending: 'ui.status.pending', completed: 'ui.status.completed' }
@@ -81,7 +82,7 @@ export default function SupplierMyProjectsScreen({ navigation }) {
 
   // Only requester types that actually occur, so no option leads nowhere.
   const requesterOptions = useMemo(() => {
-    const roles = new Set(projects.map((project) => project.requester?.role).filter(Boolean))
+    const roles = new Set(projects.map((project) => appRole(project.requester?.role)).filter(Boolean))
     return [
       ...(roles.has('OWNER') ? [{ value: 'OWNER', label: t('role.owner') }] : []),
       ...(roles.has('CONTRACTOR') ? [{ value: 'CONTRACTOR', label: t('role.builder') }] : []),
@@ -91,7 +92,7 @@ export default function SupplierMyProjectsScreen({ navigation }) {
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase()
     return projects.filter((project) => {
-      if (requester && project.requester?.role !== requester) return false
+      if (requester && appRole(project.requester?.role) !== requester) return false
       if (projectStatus && statusOf(project) !== projectStatus) return false
       if (dateRange) {
         const assigned = project.assigned_on ? new Date(project.assigned_on) : null
@@ -102,7 +103,7 @@ export default function SupplierMyProjectsScreen({ navigation }) {
     })
   }, [projects, requester, projectStatus, dateRange, search])
 
-  const requesterLabel = (role) => (role === 'CONTRACTOR' ? t('role.builder') : t('role.owner'))
+  const requesterLabel = (role) => (isBuilderRole(role) ? t('role.builder') : t('role.owner'))
   const filtered = Boolean(search.trim() || requester || projectStatus || dateRange)
 
   return (
@@ -173,8 +174,8 @@ export default function SupplierMyProjectsScreen({ navigation }) {
                     </View>
                   </View>
                   <View style={styles.pills}>
-                    <View style={[styles.rolePill, role === 'CONTRACTOR' ? styles.rolePillBuilder : null]}>
-                      <Text style={[styles.rolePillText, role === 'CONTRACTOR' ? styles.rolePillTextBuilder : null]}>{requesterLabel(role)}</Text>
+                    <View style={[styles.rolePill, isBuilderRole(role) ? styles.rolePillBuilder : null]}>
+                      <Text style={[styles.rolePillText, isBuilderRole(role) ? styles.rolePillTextBuilder : null]}>{requesterLabel(role)}</Text>
                     </View>
                     <View style={styles.statusPill}>
                       <View style={[styles.dot, { backgroundColor: PROJECT_STATUS_DOT[state] }]} />

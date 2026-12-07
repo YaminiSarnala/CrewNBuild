@@ -5,7 +5,7 @@
 // /engineers/find, /project-requests/send and the existing assignment.
 // Once one is assigned, the section shows them and the project's site record.
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { View, Text, Pressable } from 'react-native'
+import { View, Text, Pressable, Alert } from 'react-native'
 import { Image } from 'expo-image'
 import { HardHat, MapPin, Send, Star } from 'lucide-react-native'
 import { Panel, PanelState } from '../../components/DashboardShell'
@@ -14,7 +14,7 @@ import { useLanguage } from '../../i18n/LanguageContext'
 import { useResponsive } from '../../hooks/useResponsive'
 import { useProfileGate } from '../../hooks/useProfileGate'
 import { useLiveRefresh } from '../../hooks/useLiveRefresh'
-import { assignEngineerFromRequest, fetchNearbyEngineers, fetchProjectEngineer } from '../../api/engineers'
+import { assignEngineerFromRequest, fetchNearbyEngineers, fetchProjectEngineer, unassignEngineerFromProject } from '../../api/engineers'
 import { fetchIncomingRequests, sendProjectRequest } from '../../api/requests'
 import { userAvatarSource } from '../../utils/avatars'
 import { COLORS } from '../../theme/tokens'
@@ -44,9 +44,9 @@ const ENGINEER_CATEGORY_LABEL_KEYS = {
   'Finishing / Painter': 'ui.profile.engCat.finishingPainter',
 }
 
-function PersonCard({ person, role, title, subtitle, pills = [], width, children }) {
+function PersonCard({ person, role, title, subtitle, pills = [], width, dimmed = false, children }) {
   return (
-    <View style={[styles.view, { width }]}>
+    <View style={[styles.view, { width }, dimmed ? styles.dimmed : null]}>
       <View style={[styles.view2, { gap: 10 }]}>
         <Image source={userAvatarSource(person, role)} style={{ width: 44, height: 44, borderRadius: 22 }} contentFit="cover" />
         <View style={styles.view3}>
@@ -126,6 +126,12 @@ export default function OwnerSiteEngineerSection({ project }) {
   ), [requests, projectId])
   const statusFor = (engineerId) => myRequests.find((item) => String(item.receiver_id) === String(engineerId))?.status || 'none'
   const acceptedRequests = myRequests.filter((item) => item.status === 'accepted')
+  // Engineers the server reports as already working on another running
+  // project: their accepted card is dimmed, with no Assign button (web).
+  const workingIds = useMemo(
+    () => new Set(engineers.filter((engineer) => engineer.working_on_project).map((engineer) => String(engineer.user_id))),
+    [engineers],
+  )
   // An engineer who accepted is shown above with the decision to make.
   const browseList = engineers.filter((engineer) => statusFor(engineer.user_id) !== 'accepted')
 
@@ -157,6 +163,31 @@ export default function OwnerSiteEngineerSection({ project }) {
     }
   }
 
+  // The same /projects/{id}/unassign-engineer the builder uses; the server
+  // allows it to the owner only on their own self-construction project.
+  const remove = () => {
+    if (!assigned) return
+    Alert.alert(t('dash.contractor.unassign'), t('dash.contractor.removeEngineer', { name: td(assigned.name) }), [
+      { text: t('dash.common.cancel'), style: 'cancel' },
+      {
+        text: t('dash.contractor.confirm'),
+        style: 'destructive',
+        onPress: async () => {
+          setBusyId(assigned.user_id)
+          try {
+            await unassignEngineerFromProject(projectId, assigned.user_id)
+            toast.success(t('dash.msg.engineerRemoved'))
+            await refresh()
+          } catch (error) {
+            toast.error(apiDetail(error, t('dash.err.unassignEngineer')))
+          } finally {
+            setBusyId(null)
+          }
+        },
+      },
+    ])
+  }
+
   const cardWidth = columns > 1 ? `${(100 - (columns - 1) * 2) / columns}%` : '100%'
 
   if (loading) return <Panel title={t('role.engineer')}><PanelState loading>{null}</PanelState></Panel>
@@ -174,7 +205,16 @@ export default function OwnerSiteEngineerSection({ project }) {
               { key: 'pincode', text: `${t('dash.common.pincode')} ${assigned.pincode || '—'}`, icon: MapPin },
               { key: 'assigned', text: t('ui.owner.assignedToThisProject'), positive: true, dot: true },
             ]}
-          />
+          >
+            <Pressable
+              onPress={remove}
+              disabled={busyId === assigned.user_id}
+              accessibilityRole="button"
+              style={[styles.removeButton, busyId === assigned.user_id ? styles.pressable2 : null]}
+            >
+              <Text style={styles.removeText}>{t('dash.contractor.unassign')}</Text>
+            </Pressable>
+          </PersonCard>
           {/* The site record -- the same one the Site Activity tab shows. */}
           <SitePhotoCalendar project={project} />
         </>
@@ -193,12 +233,20 @@ export default function OwnerSiteEngineerSection({ project }) {
                     title={td(item.receiver_name || item.sender_name)}
                     subtitle={t('role.engineer')}
                     pills={[{ key: 'accepted', text: t('dash.common.accepted'), positive: true, dot: true }]}
+                    dimmed={workingIds.has(String(item.receiver_id))}
                   >
-                    <WideButton
-                      label={busyId === item.id ? t('ui.owner.assigning') : t('ui.owner.assignThisProject')}
-                      onPress={() => assign(item)}
-                      disabled={busyId === item.id}
-                    />
+                    {workingIds.has(String(item.receiver_id)) ? (
+                      // Accepted earlier, but put on another project since.
+                      <View style={styles.workingTag}>
+                        <Text style={styles.workingText}>{t('ui.owner.alreadyWorkingOnProject')}</Text>
+                      </View>
+                    ) : (
+                      <WideButton
+                        label={busyId === item.id ? t('ui.owner.assigning') : t('ui.owner.assignThisProject')}
+                        onPress={() => assign(item)}
+                        disabled={busyId === item.id}
+                      />
+                    )}
                   </PersonCard>
                 ))}
               </View>
@@ -277,6 +325,11 @@ const styles = createStyles((c) => ({
   pressable: { marginTop: 8.75, height: 35, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: 9999, backgroundColor: '#1a5038' },
   pressable2: { opacity: 0.6 },
   text6: { fontFamily: 'Inter_700Bold', color: '#ffffff' },
+  dimmed: { opacity: 0.6 },
+  removeButton: { marginTop: 8.75, alignSelf: 'flex-end', height: 35, justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: '#fecdd3', backgroundColor: c.card, paddingHorizontal: 16 },
+  removeText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: '#e11d48' },
+  workingTag: { marginTop: 8.75, height: 35, alignItems: 'center', justifyContent: 'center', borderRadius: 9999, backgroundColor: c.muted },
+  workingText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: c.textSecondary },
   view9: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   text7: { marginTop: -3.5, marginBottom: 10.5, fontFamily: 'Inter_400Regular', color: c.textMuted },
   view10: { marginTop: 8.75, height: 35, alignItems: 'center', justifyContent: 'center', borderRadius: 9999, borderWidth: 1, borderColor: c.amberBorderSoft, backgroundColor: c.amberSoft },

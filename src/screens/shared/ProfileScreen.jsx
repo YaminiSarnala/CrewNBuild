@@ -3,13 +3,14 @@
 // help, and logout.
 import { useCallback, useEffect, useState } from 'react'
 import { useFocusEffect } from '@react-navigation/native'
-import { View, Text, Pressable, TextInput, Alert, Linking } from 'react-native'
+import { View, Text, Pressable, TextInput, Alert } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
 import { Image } from 'expo-image'
 import { LifeBuoy, LogOut, Wrench,Pencil, Camera, MessageCircle, Trash2 } from 'lucide-react-native'
 import DashboardShell, { Panel } from '../../components/DashboardShell'
 import PreferenceRows from '../../components/PreferenceRows'
 import ProfilePhotoSheet from '../../components/ProfilePhotoSheet'
+import HelpCenterSheet from '../../components/HelpCenterSheet'
 import EmailSection from '../../components/EmailSection'
 import Toast, { useToast } from '../../components/Toast'
 import { PhoneCodeCheck, usePhoneConfig } from '../../components/WhatsAppCode'
@@ -72,6 +73,7 @@ export default function ProfileScreen({ navigation }) {
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [photoOpen, setPhotoOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   // The save result floats at the bottom of the screen, where the button is.
   const { toast, showToast, hideToast } = useToast()
   const phoneConfig = usePhoneConfig()
@@ -255,25 +257,26 @@ export default function ProfileScreen({ navigation }) {
           <PreferenceRows />
         </Panel>
 
-        <Panel title="Settings">
+        <Panel title={t('dash.common.settings')}>
             <Pressable onPress={() => navigation.navigate('Messages')} style={styles.pressable5}>
               <MessageCircle size={16} color={COLORS.brand[700]} />
-              <Text style={styles.text8}>Messages</Text>
+              <Text style={styles.text8}>{t('ui.messages')}</Text>
             </Pressable>
                     {(user?.role === 'OWNER' || user?.role === 'ENGINEER') && (
             <Pressable onPress={() => (COMING_SOON.technician ? comingSoon.show('technician') : navigation.navigate('BookTechnician'))} style={styles.pressable5}>
               <Wrench size={16} color={COLORS.brand[700]} />
-              <Text style={styles.text8}>Book a technician</Text>
+              <Text style={styles.text8}>{t('ui.owner.bookTechnician')}</Text>
               {COMING_SOON.technician ? <SoonTag /> : null}
             </Pressable>
           )}
-          <Pressable onPress={() => Linking.openURL('mailto:support@crewnbuild.com')} style={styles.pressable5}>
+          {/* The web account menu's Help & Feedback: the Help Center (FAQ + Contact support). */}
+          <Pressable onPress={() => setHelpOpen(true)} style={styles.pressable5}>
             <LifeBuoy size={16} color={COLORS.brand[700]} />
-            <Text style={styles.text8}>Help & feedback</Text>
+            <Text style={styles.text8}>{t('ui.helpFeedback')}</Text>
           </Pressable>
           <Pressable onPress={confirmLogout} style={styles.pressable6}>
             <LogOut size={16} color="#e11d48" />
-            <Text style={styles.text9}>Sign out</Text>
+            <Text style={styles.text9}>{t('ui.logout')}</Text>
           </Pressable>
         </Panel>
 
@@ -294,6 +297,7 @@ export default function ProfileScreen({ navigation }) {
         </View>
       </DashboardShell>
       <ProfilePhotoSheet visible={photoOpen} onClose={() => setPhotoOpen(false)} />
+      <HelpCenterSheet visible={helpOpen} onClose={() => setHelpOpen(false)} />
       <Toast {...toast} onHide={hideToast} />
     </>
   )

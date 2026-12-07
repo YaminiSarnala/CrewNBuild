@@ -118,7 +118,7 @@ export function StorefrontCard({ listing, country, width, onOpen, onEdit, onTogg
           <Text style={styles.name} numberOfLines={2}>{listing.name}</Text>
         </Pressable>
         <Text style={styles.size} numberOfLines={1}>{sizeOf(listing) || ' '}</Text>
-        {!compact ? <ServiceBadges style={{ marginTop: 5 }} /> : null}
+        {!compact ? <ServiceBadges storefront style={{ marginTop: 5 }} /> : null}
         <View style={styles.bottom}>
           <View style={styles.priceRow}>
             <Text style={[styles.price, compact ? { fontSize: 15 } : null]} numberOfLines={1}>{money(sellingPrice(listing), country)}</Text>

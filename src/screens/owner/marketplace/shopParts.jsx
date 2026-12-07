@@ -83,19 +83,25 @@ export function BulkPricingList({ tiers = [], unit = '', country, compact = fals
 }
 
 // Free Delivery · 60 Mins · Pay on Delivery (the web's PRODUCT_SERVICE_DEFAULTS).
-export function ServiceBadges({ size = 'sm', style }) {
+// `storefront` = the supplier's own storefront, which shows Pay on Delivery
+// only (web STOREFRONT_SERVICE_CONFIG: freeDelivery off, no delivery time).
+export function ServiceBadges({ size = 'sm', style, storefront = false }) {
   const fontSize = size === 'sm' ? 10 : 12.5
   const icon = size === 'sm' ? 11 : 14
   return (
     <View style={[styles.view2, [{ gap: 6 }, style]]}>
-      <View style={[styles.view6, { gap: 3 }]}>
-        <Truck size={icon} color="#ffffff" />
-        <Text style={[styles.text6, { fontSize }]}>Free Delivery</Text>
-      </View>
-      <View style={[styles.view4, { gap: 3 }]}>
-        <Clock3 size={icon} color={COLORS.brand[700]} />
-        <Text style={[styles.text3, { fontSize }]}>60 Mins</Text>
-      </View>
+      {!storefront ? (
+        <View style={[styles.view6, { gap: 3 }]}>
+          <Truck size={icon} color="#ffffff" />
+          <Text style={[styles.text6, { fontSize }]}>Free Delivery</Text>
+        </View>
+      ) : null}
+      {!storefront ? (
+        <View style={[styles.view4, { gap: 3 }]}>
+          <Clock3 size={icon} color={COLORS.brand[700]} />
+          <Text style={[styles.text3, { fontSize }]}>60 Mins</Text>
+        </View>
+      ) : null}
       <View style={[styles.view4, { gap: 3 }]}>
         <IndianRupee size={icon} color={COLORS.brand[700]} />
         <Text style={[styles.text3, { fontSize }]}>Pay on Delivery</Text>

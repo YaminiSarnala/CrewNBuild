@@ -101,10 +101,10 @@ export function normalizeCsvError(error) {
 /**
  * The web app's address, for handing a live Razorpay payment to the web Plan &
  * billing page. EXPO_PUBLIC_WEB_BASE_URL wins; otherwise the API base without
- * its trailing /api (https://crewnbuild.com/api -> https://crewnbuild.com).
+ * its trailing /api or /api/v1 (https://crewnbuild.com/api/v1 -> https://crewnbuild.com).
  */
 export const WEB_BASE_URL = (
-  process.env.EXPO_PUBLIC_WEB_BASE_URL || String(API_BASE_URL || '').replace(/\/api\/?$/, '')
+  process.env.EXPO_PUBLIC_WEB_BASE_URL || String(API_BASE_URL || '').replace(/\/api(\/v1)?\/?$/, '')
 ).replace(/\/+$/, '')
 
 export const WEB_SUBSCRIPTION_URL = `${WEB_BASE_URL}/contractor/subscription`

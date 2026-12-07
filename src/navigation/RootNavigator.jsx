@@ -52,6 +52,7 @@ import SupplierMyProjectsScreen from '../screens/supplier/SupplierMyProjectsScre
 import { SupplierProvider } from '../screens/supplier/SupplierContext'
 import { supplierCategoryMissing } from '../screens/supplier/supplierKinds'
 import { OwnerTabs, ContractorTabs, EngineerTabs } from './RoleTabs'
+import LegalScreen from '../screens/legal/LegalScreen'
 import NotificationsScreen from '../screens/shared/NotificationsScreen'
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen'
 import LiveCameraScreen from '../screens/engineer/LiveCameraScreen'
@@ -148,6 +149,7 @@ export default function RootNavigator() {
             <Stack.Screen name="Signup" component={SignupScreen} />
             <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
             <Stack.Screen name="Estimate" component={EstimateScreen} />
+            <Stack.Screen name="Legal" component={LegalScreen} />
           </>
         ) : engineerCategoryMissing(user) ? (
           // Web: a new engineer chooses a category first (/engineer-category).
@@ -191,6 +193,7 @@ export default function RootNavigator() {
             <Stack.Screen name="OwnerProject" component={OwnerProjectScreen} />
             <Stack.Screen name="BuilderProfile" component={BuilderProfileScreen} />
             <Stack.Screen name="Notifications" component={NotificationsScreen} />
+            <Stack.Screen name="Legal" component={LegalScreen} />
             <Stack.Screen name="LiveCamera" component={LiveCameraScreen} />
             <Stack.Screen name="Messages" component={MessagesScreen} />
             {/* Site Weather, from the header weather button on every dashboard. */}

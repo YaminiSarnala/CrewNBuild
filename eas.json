@@ -11,7 +11,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://crewnbuild.com/api"
+        "EXPO_PUBLIC_API_BASE_URL": "https://crewnbuild.com/api/v1"
       },
       "channel": "development"
     },
@@ -24,7 +24,7 @@
         "simulator": false
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://crewnbuild.com/api"
+        "EXPO_PUBLIC_API_BASE_URL": "https://crewnbuild.com/api/v1"
       },
       "channel": "preview"
     },
@@ -35,7 +35,7 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://crewnbuild.com/api"
+        "EXPO_PUBLIC_API_BASE_URL": "https://crewnbuild.com/api/v1"
       },
       "channel": "production"
     }

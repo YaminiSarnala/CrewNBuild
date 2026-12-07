@@ -20,7 +20,7 @@ export const AUTH_STORAGE_KEY = 'gharbano_auth'
 // missing /api does not fail, it silently returns a web page instead of data.
 // Set per build profile in eas.json (EXPO_PUBLIC_API_BASE_URL); local dev
 // without it falls back to the live server.
-export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL || 'https://crewnbuild.com/api').replace(/\/+$/, '')
+export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_BASE_URL || 'https://crewnbuild.com/api/v1').replace(/\/+$/, '')
 
 // The app authenticates with Bearer tokens only. React Native's XHR sends and
 // stores cookies by default, and the server sets session cookies on login; once

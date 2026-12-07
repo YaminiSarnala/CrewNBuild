@@ -205,7 +205,24 @@ export default function SignupScreen({ navigation }) {
                   <View style={[styles.checkbox, acceptedTerms && styles.checkboxOn, errors.terms && !acceptedTerms ? styles.checkboxInvalid : null]}>
                     {acceptedTerms ? <Check size={13} color="#ffffff" strokeWidth={3} /> : null}
                   </View>
-                  <Text style={styles.termsText}>{t('signup.terms')}</Text>
+                  <Text style={styles.termsText}>
+                    {/* <terms>…</terms> and <privacy>…</privacy> become links to the legal pages (web SignupPage). */}
+                    {t('signup.terms').split(/(<terms>.*?<\/terms>|<privacy>.*?<\/privacy>)/).map((part, index) => {
+                      const link = part.match(/^<(terms|privacy)>(.+)<\/\1>$/)
+                      if (!link) return part
+                      const [, page, label] = link
+                      return (
+                        <Text
+                          key={`${page}-${index}`}
+                          style={styles.termsLink}
+                          accessibilityRole="link"
+                          onPress={() => navigation.navigate('Legal', { document: page })}
+                        >
+                          {label}
+                        </Text>
+                      )
+                    })}
+                  </Text>
                 </Pressable>
                 {errors.terms ? <Text accessibilityRole="alert" style={[styles.fieldError, { marginTop: -8 }]}>{errors.terms}</Text> : null}
                 <PrimaryButton
@@ -306,6 +323,7 @@ const styles = createStyles((c) => ({
   invalidBlock: { borderRadius: 14, borderWidth: 1, borderColor: '#dc2626', padding: 8 },
   fieldError: { marginTop: 4, marginBottom: 12, fontSize: 11.5, lineHeight: 16, fontFamily: 'Inter_500Medium', color: '#dc2626' },
   termsText: { flex: 1, fontSize: 12.5, lineHeight: 18, fontFamily: 'Inter_500Medium', color: c.textMuted },
+  termsLink: { fontFamily: 'Inter_700Bold', color: c.brandText, textDecorationLine: 'underline' },
   text5: { marginTop: -7, marginBottom: 10.5, fontFamily: 'Inter_400Regular', color: c.brandText },
   pressable2: { marginTop: 17.5, alignItems: 'center' },
   text6: { fontFamily: 'Inter_600SemiBold', color: c.brandText },

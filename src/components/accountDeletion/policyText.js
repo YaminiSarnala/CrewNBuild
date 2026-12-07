@@ -12,7 +12,7 @@
 // Used only until the server's own list (GET /account/deletion-form) arrives.
 export const FALLBACK_ROLES = [
   { value: 'OWNER', label: 'House Owner' },
-  { value: 'CONTRACTOR', label: 'Builder' },
+  { value: 'BUILDER', label: 'Builder' },
   { value: 'ENGINEER', label: 'Site Engineer / Engineer' },
   { value: 'STORE_MANAGER', label: 'Store Manager' },
   { value: 'SUPPLIER', label: 'Supplier' },

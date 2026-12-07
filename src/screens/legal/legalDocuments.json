@@ -1,0 +1,152 @@
+{
+  "terms": {
+    "title": "Terms and Conditions",
+    "contactHeading": "12. Contact",
+    "sections": [
+      {
+        "heading": "1. About CrewnBuild",
+        "paragraphs": [
+          "CrewnBuild is a construction-focused platform connecting users across Professional and Partner sections. The application supports project workflows, supplier discovery, product purchasing and order management."
+        ]
+      },
+      {
+        "heading": "2. Eligibility and acceptance",
+        "paragraphs": [
+          "You must be at least 18 years old and provide accurate registration information. By creating an account and selecting the acceptance checkbox, you agree to these Terms and acknowledge the Privacy Policy. If acting for an organisation, you confirm that you are authorised to do so."
+        ]
+      },
+      {
+        "heading": "3. Accounts, roles and permissions",
+        "paragraphs": [
+          "CrewnBuild uses role-based access control (RBAC). Professional roles include Houseowner, Builder, Site Engineer and Supplier, including Material, Labour and Equipment suppliers; additional engineer roles may be configured. Users may access only the features and data authorised for their assigned role. Do not share credentials or access another user’s account."
+        ]
+      },
+      {
+        "heading": "4. Marketplace and project relationships",
+        "paragraphs": [
+          "CrewnBuild facilitates connections and workflows between users. Unless expressly agreed otherwise, project work, material supply, labour and equipment arrangements are between the relevant users. Users must verify qualifications, prices, quantities, specifications, safety and applicable licences. CrewnBuild does not itself perform construction work merely by operating the platform."
+        ]
+      },
+      {
+        "heading": "5. Store, checkout and supplier orders",
+        "paragraphs": [
+          "A Site Engineer may browse products in Store, select a supplier and proceed to checkout. Under the prepaid purchase workflow described here, the supplier receives the order request only after successful payment verification. The supplier can then accept the order. The Orders tab provides order and payment status. Product availability, final pricing, taxes, delivery charges and fulfilment obligations must be shown before payment."
+        ]
+      },
+      {
+        "heading": "6. Payments and transaction status",
+        "paragraphs": [
+          "Payments may be processed through Razorpay or another authorised payment provider. Test-mode payments are simulations and do not represent real settlement. Production payment success must be verified server-side before an order is submitted to the supplier; a client-side success screen alone is insufficient."
+        ]
+      },
+      {
+        "heading": "7. Supplier acceptance, rejection and refunds",
+        "paragraphs": [
+          "Payment success does not by itself guarantee supplier acceptance, stock availability or delivery. For questions about supplier acceptance, order status or refunds, contact support@crewnbuild.com."
+        ]
+      },
+      {
+        "heading": "8. User and supplier responsibilities",
+        "paragraphs": [
+          "Suppliers are responsible for accurate product descriptions, lawful sourcing, quality, stock, pricing, taxes, invoices and agreed fulfilment. Builders, engineers and houseowners remain responsible for their project decisions, applicable permits, safety and employment obligations. Users must not post false information, misuse personal data, harass others or circumvent access controls."
+        ]
+      },
+      {
+        "heading": "9. Content and intellectual property",
+        "paragraphs": [
+          "Users retain rights in content they lawfully upload, subject to the permission necessary for CrewnBuild to store and display it for platform functions. Do not upload drawings, photos or third-party personal information without appropriate rights or authority. CrewnBuild retains rights in its own software, branding and platform materials."
+        ]
+      },
+      {
+        "heading": "10. Estimates and service limitations",
+        "paragraphs": [
+          "Any project estimates, prices, quantities or planning tools are indicative unless expressly identified as binding. Verify engineering, safety, tax and legal matters with qualified professionals. Nothing here excludes rights or liabilities that cannot lawfully be excluded."
+        ]
+      },
+      {
+        "heading": "11. Suspension, disputes and updates",
+        "paragraphs": [
+          "CrewnBuild may restrict accounts for fraud, misuse, security risks or breaches, subject to applicable law. Users should first contact support@crewnbuild.com about account, payment or order issues. Material changes will be communicated through the platform or registered contact channels."
+        ]
+      }
+    ]
+  },
+  "privacy": {
+    "title": "Privacy Policy",
+    "contactHeading": "Contact",
+    "sections": [
+      {
+        "heading": "1. Scope",
+        "paragraphs": [
+          "This Privacy Policy describes how CrewnBuild handles personal information when people use its landing page, Professional and Partner sections, role-based accounts, projects, Store and Orders."
+        ]
+      },
+      {
+        "heading": "2. Information collected",
+        "paragraphs": [
+          "Depending on the role and feature used, information may include name, phone, email, login identifiers, business and supplier profile details, project records, product selections, order details, transaction references, support messages, device information and security logs."
+        ]
+      },
+      {
+        "heading": "3. Why information is used",
+        "paragraphs": [
+          "CrewnBuild uses relevant information to register and authenticate users, enforce RBAC permissions, support projects and supplier discovery, process checkout and orders, provide payment status, prevent fraud, answer support requests and comply with applicable obligations. Separate consent for optional marketing applies where required by applicable law."
+        ]
+      },
+      {
+        "heading": "4. Sharing with suppliers and partners",
+        "paragraphs": [
+          "When a buyer places a paid order, necessary order and contact/fulfilment details may be shared with the selected supplier so they can accept and fulfil the request. Information may also be processed by hosting, authentication, messaging and payment providers to operate the service."
+        ]
+      },
+      {
+        "heading": "5. Payments and Razorpay",
+        "paragraphs": [
+          "CrewnBuild may send checkout information to Razorpay for payment processing and receive payment identifiers, status and related reconciliation information. Test-mode transactions are simulations."
+        ]
+      },
+      {
+        "heading": "6. Role-based visibility",
+        "paragraphs": [
+          "RBAC is intended to limit information to authorised Professional and Partner roles. A Site Engineer should see their permitted Store and Orders information, while suppliers should see only orders and customer details necessary for their assigned transactions."
+        ]
+      },
+      {
+        "heading": "7. Project and uploaded information",
+        "paragraphs": [
+          "Project information, site details, drawings, images and messages may contain personal or confidential information. Users must have authority to upload third-party data."
+        ]
+      },
+      {
+        "heading": "8. Security and retention",
+        "paragraphs": [
+          "Information is retained only as needed for service delivery, legal duties and legitimate disputes."
+        ]
+      },
+      {
+        "heading": "9. Your choices and rights",
+        "paragraphs": [
+          "Users may request access, correction, updating or deletion of their personal information and withdraw consent where applicable, subject to applicable legal requirements."
+        ]
+      },
+      {
+        "heading": "10. Cookies, location and communications",
+        "paragraphs": [
+          "CrewnBuild uses session cookies to maintain signed-in sessions. The public weather feature can use your device location when your browser grants permission. You can also search for a city. CrewnBuild uses WhatsApp to send sign-in codes when you choose WhatsApp sign-in."
+        ]
+      },
+      {
+        "heading": "11. Children and third-party information",
+        "paragraphs": [
+          "CrewnBuild accounts are intended for adults aged 18 or older. Users must not enter children’s information or third-party personal information without a lawful basis and appropriate notice."
+        ]
+      },
+      {
+        "heading": "12. Policy changes",
+        "paragraphs": [
+          "We will publish updates to this policy and provide additional notice or seek consent where required."
+        ]
+      }
+    ]
+  }
+}

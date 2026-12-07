@@ -36,11 +36,12 @@ import { useProfileGate } from '../../hooks/useProfileGate'
 import { useNotifications } from '../../notifications/NotificationsContext'
 // An uploaded photo, else initials (web: uploaded photo, else initials, in Messages).
 import PersonAvatar from '../../components/PersonAvatar'
-import { formatTime } from '../../utils/formatters'
+import { formatDate, formatTime } from '../../utils/formatters'
 import { COLORS } from '../../theme/tokens'
 import { ink, soft } from '../../theme/tint'
 import { createStyles } from '../../theme/createStyles'
 import { useStoredFiles } from '../../components/StoredFile'
+import { appRole } from '../../utils/roles'
 
 const LIST_POLL_MS = 15000
 const PING_MS = 25000
@@ -52,6 +53,14 @@ const SEARCH_DELAY_MS = 400
 const rowsOf = (data) => (Array.isArray(data) ? data : (data?.messages || data?.conversations || []))
 // The API stores UTC without a zone; read it as UTC.
 const timeOf = (value) => (value ? formatTime(/[zZ]|[+-]\d\d:?\d\d$/.test(String(value)) ? value : `${value}Z`, '') : '')
+// The conversation list's time: today's in this phone's time zone (the server's
+// latest_message_time is UTC, "06:04 AM" for 11:34 IST), older ones as a date.
+const asUtc = (value) => (/[zZ]|[+-]\d\d:?\d\d$/.test(String(value)) ? value : `${value}Z`)
+function conversationTime(item) {
+  const at = item.latest_message_at ? new Date(asUtc(item.latest_message_at)) : null
+  if (!at || Number.isNaN(at.getTime())) return item.latest_message_time || ''
+  return at.toDateString() === new Date().toDateString() ? formatTime(at, '') : formatDate(at, '')
+}
 const typeOf = (message) => message.message_type || message.messageType || 'TEXT'
 
 // The latest page from the server, keeping any older messages already loaded above it.
@@ -282,9 +291,9 @@ function CardMessage({ message, mine, t, td, onReplace }) {
     )
   }
   const quoted = Number(details.quotation_amount || 0) > 0
-  const roleKey = SENDER_ROLE_KEYS[details.sender_role]
+  const roleKey = SENDER_ROLE_KEYS[appRole(details.sender_role)]
   const view = openRequest(details.project_id, details.request_id, details.request_type)
-  const canAct = !view && !mine && details.receiver_role === role && !CLOSED_STATES.includes(details.status)
+  const canAct = !view && !mine && appRole(details.receiver_role) === role && !CLOSED_STATES.includes(details.status)
   return (
     <EventCard
       label={roleKey ? t('dash.msg.roleRequest', { role: t(roleKey).toLowerCase() }) : t('dash.common.request')}
@@ -800,7 +809,7 @@ export default function MessagesScreen({ navigation, route }) {
                                     <View style={styles.view6}>
                     <View style={[styles.view12, { gap: 8 }]}>
                       <Text style={[styles.text20, { fontSize: 14 }]} numberOfLines={1}>{title}</Text>
-                      <Text style={[styles.text21, { fontSize: 10 }]}>{item.latest_message_time || ''}</Text>
+                      <Text style={[styles.text21, { fontSize: 10 }]}>{conversationTime(item)}</Text>
                     </View>
                     <Text style={[styles.text14, { fontSize: 11 }]} numberOfLines={1}>
                       {td(participant.secondary_name) || t('dash.msg.octabuildChat')}

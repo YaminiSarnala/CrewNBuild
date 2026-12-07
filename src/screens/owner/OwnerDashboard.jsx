@@ -307,7 +307,7 @@ export default function OwnerDashboard({ navigation }) {
   const openOrder = () => {
     if (COMING_SOON.marketplace) return comingSoon.show('marketplace')
     if (orderProject) openProject(orderProject, 'suppliers')
-    else navigation.navigate('OwnerShopTab', { tab: 'suppliers' })
+    else openProjects() // materials are ordered from a self-construction project (web)
   }
   function startProject() {
     // Creating a project needs profile data, as on the web.

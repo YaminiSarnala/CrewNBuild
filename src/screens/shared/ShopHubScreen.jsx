@@ -18,12 +18,16 @@ import { COLORS } from '../../theme/tokens'
 import PropertyBuySellHub from '../../components/property/PropertyBuySellHub'
 import { formatMoney, projectCountry } from '../../utils/countryConfig'
 import { useProfileGate } from '../../hooks/useProfileGate'
+import { useResponsive } from '../../hooks/useResponsive'
 import { createStyles } from '../../theme/createStyles'
 
-export default function ShopHubScreen({ navigation, route, loadProjects, pickCheckoutProject, showProperty = false }) {
+// noProjectMessage: shown when there is no checkout project (owner: create a
+// self-construction project first).
+export default function ShopHubScreen({ navigation, route, loadProjects, pickCheckoutProject, noProjectMessage, showProperty = false }) {
   const dispatch = useDispatch()
   const user = useSelector((state) => state.auth.user)
   const { requireCompleteProfile } = useProfileGate()
+  const { gutter } = useResponsive()
   const cart = useSelector(selectCart)
   const cartCount = useSelector(selectCartCount)
   const [activeTab, setActiveTab] = useState(route?.params?.tab || 'suppliers')
@@ -69,7 +73,7 @@ export default function ShopHubScreen({ navigation, route, loadProjects, pickChe
 
   function addToCart(productId) {
     if (!checkoutProjectId) {
-      toast.error('You need a project linked to your account before adding materials.', { title: 'No project' })
+      toast.error(noProjectMessage || 'You need a project linked to your account before adding materials.', { title: 'No project' })
       return
     }
     dispatch(addProductToCart({ projectId: checkoutProjectId, productId, quantity: 1 }))
@@ -79,7 +83,7 @@ export default function ShopHubScreen({ navigation, route, loadProjects, pickChe
     if (requireCompleteProfile(() => checkout(supplierId))) return
     if (checkoutSupplierId !== null) return
     if (!checkoutProject) {
-      toast.error('You need a project linked to your account before sending a buy request.', { title: 'No project' })
+      toast.error(noProjectMessage || 'You need a project linked to your account before sending a buy request.', { title: 'No project' })
       return
     }
     setCheckoutSupplierId(supplierId)
@@ -116,6 +120,8 @@ export default function ShopHubScreen({ navigation, route, loadProjects, pickChe
 
   return (
     <DashboardShell refreshing={refreshing} onRefresh={onRefresh} onOpenNotifications={() => navigation.navigate('Notifications')}>
+      {/* The side margin every other dashboard tab has. */}
+      <View style={{ paddingHorizontal: gutter }}>
       <View style={styles.view}>
         {tabs.map(({ id, label, icon: Icon, badge }) => {
           const active = activeTab === id
@@ -228,6 +234,7 @@ export default function ShopHubScreen({ navigation, route, loadProjects, pickChe
           </PanelState>
         </Panel>
       )}
+      </View>
     </DashboardShell>
   )
 }

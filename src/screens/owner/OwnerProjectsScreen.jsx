@@ -7,12 +7,13 @@
 //
 // The web also lists estimate drafts saved in the browser; the app has no
 // drafts yet, so every card here is a real project.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { View, Text, Pressable, Alert } from 'react-native'
 import { useFocusEffect } from '@react-navigation/native'
 import { Image } from 'expo-image'
 import { HardHat, MapPin, Pencil, Plus, RotateCw, Trash2 } from 'lucide-react-native'
 import DashboardShell, { PanelState } from '../../components/DashboardShell'
+import { SearchBox } from '../../components/builder/BuilderUi'
 import { useLiveRefresh } from '../../hooks/useLiveRefresh'
 import { useNotifications } from '../../notifications/NotificationsContext'
 import { toast } from '../../components/Toast'
@@ -258,6 +259,15 @@ export default function OwnerProjectsScreen({ navigation, route }) {
 
   const cardWidth = columns > 1 ? `${(100 - (columns - 1) * 2) / columns}%` : '100%'
 
+  // Project search (web Projects page): title, address, pincode, description or builder.
+  const [search, setSearch] = useState('')
+  const needle = search.trim().toLowerCase()
+  const shownProjects = useMemo(() => (needle
+    ? projects.filter((project) => [project.title, project.address, project.pincode, project.description, project.contractor?.name]
+      .filter(Boolean)
+      .some((field) => String(field).toLowerCase().includes(needle)))
+    : projects), [projects, needle])
+
   return (
     <DashboardShell refreshing={refreshing} onRefresh={onRefresh} onOpenNotifications={() => navigation.navigate('Notifications')}>
       <View style={{ paddingHorizontal: gutter }}>
@@ -273,14 +283,23 @@ export default function OwnerProjectsScreen({ navigation, route }) {
         </Pressable>
       </View>
 
+      {projects.length ? (
+        <View style={styles.search}>
+          <SearchBox value={search} onChangeText={setSearch} placeholder={t('ui.searchProjectsOnly')} />
+        </View>
+      ) : null}
+
       <PanelState
         loading={loading}
         error={error}
         empty={!projects.length}
         emptyText={`${t('dash.owner.projects.emptyTitle')}. ${t('dash.owner.projects.emptySub')}`}
       >
+        {needle && !shownProjects.length ? (
+          <Text style={styles.noMatch}>{t('dash.supplier.noSearchResults', { query: search.trim() })}</Text>
+        ) : null}
         <View style={styles.view13}>
-          {projects.map((project) => (
+          {shownProjects.map((project) => (
             <ProjectCard
               key={project.id}
               project={project}
@@ -334,4 +353,6 @@ const styles = createStyles((c) => ({
   view12: { marginBottom: 10.5, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pressable8: { height: 31.5, flexDirection: 'row', alignItems: 'center', borderRadius: 10.5, backgroundColor: '#1a5038', paddingHorizontal: 10.5 },
   view13: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  search: { marginBottom: 12 },
+  noMatch: { paddingVertical: 18, textAlign: 'center', fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.textMuted },
 }))

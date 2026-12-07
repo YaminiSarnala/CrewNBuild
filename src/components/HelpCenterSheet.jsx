@@ -19,7 +19,7 @@ export const HELP_FAQ_KEYS = [
   { id: 'requests', question: 'help.q.requests', answer: 'ui.contractor.helpAnswerRequests' },
   { id: 'trackSites', question: 'help.q.trackSites', answer: 'ui.contractor.helpAnswerTrackSites' },
   // (The escrow question was removed: the Terms say payments are not held or released.)
-    { id: 'verifyDocuments', question: 'help.q.v÷erifyDocuments', answer: 'ui.contractor.helpAnswerVerifyDocuments' },
+    { id: 'verifyDocuments', question: 'help.q.verifyDocuments', answer: 'ui.contractor.helpAnswerVerifyDocuments' },
 ]
 
 export default function HelpCenterSheet({ visible, onClose }) {

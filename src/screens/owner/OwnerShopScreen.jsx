@@ -182,33 +182,44 @@
 //   )
 // }
 
-// Owner's supplier hub: shared shop, checkout tied to the first
-// SELF_CONSTRUCTION project — same rule as web OwnerSupplierHub.
-import ShopHubScreen from '../shared/ShopHubScreen'
-import DashboardShell from '../../components/DashboardShell'
+// Owner Buy & Sell tab — as the live web (/owner/buy-sell renders only the
+// property hub, BuilderTeamSections Pn: Buy / Sell). Construction materials,
+// orders and the cart live in a self-construction project's Suppliers tab, as
+// on the web, so this tab no longer has its own Materials / Orders / Cart.
+import { useCallback, useState } from 'react'
+import { View } from 'react-native'
+import { useSelector } from 'react-redux'
+import DashboardShell, { useAsyncData } from '../../components/DashboardShell'
 import { ComingSoonPanel } from '../../components/ComingSoon'
+import PropertyBuySellHub from '../../components/property/PropertyBuySellHub'
 import { COMING_SOON } from '../../config/modules'
 import { fetchOwnerProjects } from '../../api/projects'
+import { useResponsive } from '../../hooks/useResponsive'
 import { createStyles } from '../../theme/createStyles'
 
-export default function OwnerShopScreen({ navigation, route }) {
-  // Shown only while neither the materials marketplace nor property buy & sell is live.
-  if (COMING_SOON.marketplace && COMING_SOON.property) {
-    return (
-      <DashboardShell onOpenNotifications={() => navigation.navigate('Notifications')}>
-        <ComingSoonPanel feature="buySell" style={{ marginTop: 8 }} />
-      </DashboardShell>
-    )
-  }
+export default function OwnerShopScreen({ navigation }) {
+  const user = useSelector((state) => state.auth.user)
+  const { gutter } = useResponsive()
+  const [refreshing, setRefreshing] = useState(false)
+  const projects = useAsyncData(fetchOwnerProjects, [])
+  const projectList = Array.isArray(projects.data) ? projects.data : []
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true)
+    await projects.reload()
+    setRefreshing(false)
+  }, [projects])
+
   return (
-    <ShopHubScreen
-      navigation={navigation}
-      route={route}
-      showProperty={!COMING_SOON.property}
-      loadProjects={fetchOwnerProjects}
-      pickCheckoutProject={(projects) =>
-        projects.find((p) => p.construction_type === 'SELF_CONSTRUCTION') || projects[0] || null}
-    />
+    <DashboardShell refreshing={refreshing} onRefresh={onRefresh} onOpenNotifications={() => navigation.navigate('Notifications')}>
+      <View style={{ paddingHorizontal: gutter }}>
+        {COMING_SOON.property ? (
+          <ComingSoonPanel feature="buySell" style={{ marginTop: 8 }} />
+        ) : (
+          <PropertyBuySellHub projects={projectList} defaultCountry={user?.country_of_residence || 'India'} />
+        )}
+      </View>
+    </DashboardShell>
   )
 }
 

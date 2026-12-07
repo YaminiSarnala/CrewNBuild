@@ -23,6 +23,7 @@ import { fetchSupplierMaterialRequests, respondPurchaseRequest } from '../../api
 import { fetchIncomingRequests } from '../../api/requests'
 import { useProfileGate } from '../../hooks/useProfileGate'
 import { useLiveRefresh } from '../../hooks/useLiveRefresh'
+import { useNotifications } from '../../notifications/NotificationsContext'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { useResponsive } from '../../hooks/useResponsive'
 import { formatDate, formatDateTime } from '../../utils/formatters'
@@ -38,6 +39,7 @@ import { useEquipment } from './equipment/EquipmentContext'
 import EquipmentRequests from './equipment/EquipmentRequests'
 import { useLabour } from './labour/LabourContext'
 import LabourRequests from './labour/LabourRequests'
+import { isBuilderRole } from '../../utils/roles'
 
 // A new Buy shows up without a pull, every 30 s while the tab is open.
 const REFRESH_MS = 30000
@@ -61,6 +63,13 @@ export default function SupplierRequestsScreen() {
     if (isEquipment) reloadEquipment()
     if (isLabour) reloadLabour()
   }, [isEquipment, isLabour, reloadEquipment, reloadLabour]))
+  // Opening the tab reads its request notifications, so the tab badge clears
+  // (web: selectDashboardSection marks the section's modules read).
+  const { badgeCounts, markSectionRead } = useNotifications()
+  const unreadRequests = Number(badgeCounts?.requests || 0)
+  useFocusEffect(useCallback(() => {
+    if (unreadRequests > 0) markSectionRead('requests')
+  }, [unreadRequests, markSectionRead]))
 
   const onRefresh = async () => {
     setRefreshing(true)
@@ -262,8 +271,10 @@ function ClientRequests({ state }) {
   const [profile, setProfile] = useState(null)
   const actions = useClientRequestActions(state.load)
 
-  const ownerList = state.list.filter((request) => String(request.request_type || '').includes('OWNER'))
-  const builderList = state.list.filter((request) => String(request.request_type || '').includes('CONTRACTOR'))
+  // Split by the other party's role, as the web does: `sender_role` is the
+  // counterparty, so requests in both directions land in the right tab.
+  const ownerList = state.list.filter((request) => request.sender_role === 'OWNER')
+  const builderList = state.list.filter((request) => isBuilderRole(request.sender_role))
   const tabs = [
     { id: 'all', label: t('dash.contractor.filter.all'), count: state.list.length },
     { id: 'owner', label: t('role.owner'), count: ownerList.length },

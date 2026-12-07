@@ -191,7 +191,9 @@ export function useBuilderHiring(project, reloadProject) {
   const assignBuilder = async (requestId) => {
     setAssigningRequestId(requestId)
     try {
-      await assignProjectToContractor(requestId)
+      const result = await assignProjectToContractor(requestId)
+      // No confirmed award yet: the quotation went to the builder to confirm (web).
+      if (result?.status === 'awaiting_builder_confirmation') toast.info(t('quote.confirmationRequested'))
       await refreshAll()
     } catch (error) {
       const text = apiDetail(error, t('quote.assignFailed'))

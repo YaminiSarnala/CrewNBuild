@@ -8,6 +8,7 @@
 // this the app would flash the landing page before jumping to the dashboard.
 // ---------------------------------------------------------------------------
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
+import { appUser } from '../utils/roles'
 import { loginUser, signupUser, completeUserProfile } from '../api/auth'
 import { loginWithPhoneCode } from '../api/phoneVerification'
 import { apiErrorMessage, clearStoredAuth, readStoredAuth, refreshSession, writeStoredAuth } from '../api/client'
@@ -107,14 +108,14 @@ const initialState = {
 // Shared handler for login/signup success — both return the same AuthResponse.
 function applyAuthResponse(state, payload) {
   state.status = 'succeeded'
-  state.user = payload.user
+  state.user = appUser(payload.user)
   state.accessToken = payload.access_token
   state.refreshToken = payload.refresh_token
   state.errorMessage = ''
   // Fire-and-forget persist; the in-memory cache is updated synchronously
   // inside writeStoredAuth so the axios interceptor sees the token immediately.
   writeStoredAuth({
-    user: payload.user,
+    user: state.user,
     accessToken: payload.access_token,
     refreshToken: payload.refresh_token,
   })
@@ -125,11 +126,11 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     setAuthenticatedUser(state, action) {
-      state.user = action.payload.user
+      state.user = appUser(action.payload.user)
       state.accessToken = action.payload.accessToken
       state.refreshToken = action.payload.refreshToken
       state.errorMessage = ''
-      writeStoredAuth(action.payload)
+      writeStoredAuth({ ...action.payload, user: state.user })
     },
     // Called by the 401 interceptor listener in App.js
     sessionExpired(state) {
@@ -145,7 +146,7 @@ const authSlice = createSlice({
     // Used after PATCH /auth/complete-profile so profile_complete flips locally
     mergeUser(state, action) {
       if (!state.user) return
-      state.user = { ...state.user, ...action.payload }
+      state.user = appUser({ ...state.user, ...action.payload })
       writeStoredAuth({
         user: state.user,
         accessToken: state.accessToken,
@@ -158,7 +159,7 @@ const authSlice = createSlice({
       .addCase(restoreSession.fulfilled, (state, action) => {
         state.hydrated = true
         if (action.payload) {
-          state.user = action.payload.user
+          state.user = appUser(action.payload.user)
           state.accessToken = action.payload.accessToken
           state.refreshToken = action.payload.refreshToken
         }
@@ -205,7 +206,7 @@ const authSlice = createSlice({
       })
       .addCase(submitProfileCompletion.fulfilled, (state, action) => {
         state.status = 'succeeded'
-        state.user = { ...state.user, ...action.payload }
+        state.user = appUser({ ...state.user, ...action.payload })
         writeStoredAuth({
           user: state.user,
           accessToken: state.accessToken,

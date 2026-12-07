@@ -12,7 +12,7 @@ import { View, Text, Pressable, ScrollView } from 'react-native'
 import { useSelector } from 'react-redux'
 import { Image } from 'expo-image'
 import {
-  BellRing, Boxes, ChevronDown, CircleHelp, Clock3, Eye, EyeOff, FileText, IndianRupee, Pencil, RotateCcw, Star, Tags, Trash2, Truck,
+  BellRing, Boxes, ChevronDown, CircleHelp, Eye, EyeOff, FileText, IndianRupee, Pencil, RotateCcw, Star, Tags, Trash2,
 } from 'lucide-react-native'
 import { StackScreenShell, Section } from '../../components/builder/BuilderUi'
 import { fetchCatalogProduct } from '../../api/catalog'
@@ -75,9 +75,9 @@ function StatCard({ icon: Icon, label, value }) {
   )
 }
 
+// The storefront's service strip: Pay on Delivery only. Since 16 Nov the web
+// storefront hides Free Delivery and the delivery time (STOREFRONT_SERVICE_CONFIG).
 const SERVICE_ITEMS = [
-  { key: 'freeDelivery', icon: Truck, label: 'Free Delivery' },
-  { key: 'deliveryTime', icon: Clock3, label: '60 Mins' },
   { key: 'payOnDelivery', icon: IndianRupee, label: 'Pay on Delivery' },
 ]
 
@@ -169,7 +169,7 @@ export default function SupplierListingScreen({ navigation, route }) {
           </ScrollView>
         ) : null}
 
-        <ServiceBadges size="md" style={{ marginTop: 14 }} />
+        <ServiceBadges storefront size="md" style={{ marginTop: 14 }} />
         <View style={styles.brandRow}>
           <BrandLogo src={listing.brand_logo_url} name={listing.brand || 'Generic'} size={26} />
           <Text style={styles.brandText}>{listing.brand || 'Generic'}</Text>

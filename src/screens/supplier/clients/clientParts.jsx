@@ -28,6 +28,7 @@ import { createStyles } from '../../../theme/createStyles'
 import SheetHeader from '../SheetHeader'
 import { ToastHost, toast } from '../../../components/Toast'
 import { useStoredFiles } from '../../../components/StoredFile'
+import { isBuilderRole } from '../../../utils/roles'
 
 export const REQUEST_STATUS_KEYS = {
   pending: 'ui.status.pending',
@@ -252,7 +253,7 @@ export function ClientProfileSheet({ client, requestSent, sending, onClose, onSe
   const equipment = listOf(client.equipment_owned)
   const documents = listOf(client.documents)
   const gallery = listOf(client.gallery)
-  const roleLabel = client.type === 'OWNER' ? t('role.owner') : client.type === 'CONTRACTOR' ? t('role.builder') : client.type || t('role.client')
+  const roleLabel = client.type === 'OWNER' ? t('role.owner') : isBuilderRole(client.type) ? t('role.builder') : client.type || t('role.client')
 
   return (
     <ProfileShell

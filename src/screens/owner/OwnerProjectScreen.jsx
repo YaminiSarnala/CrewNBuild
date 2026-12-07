@@ -49,6 +49,7 @@ import CartPanel from './marketplace/CartPanel'
 import OrdersPanel from './marketplace/OrdersPanel'
 import { AssignBuilderSection, FindBuildersSection, RequestsSection, useBuilderHiring } from './ownerBuilderSections'
 import { createStyles } from '../../theme/createStyles'
+import { rememberOwnerProject } from './lastOwnerProject'
 import { ComingSoonPanel, SoonTag } from '../../components/ComingSoon'
 import { COMING_SOON } from '../../config/modules'
 
@@ -561,6 +562,8 @@ export default function OwnerProjectScreen({ navigation, route }) {
   const { gutter } = useResponsive()
   const user = useSelector((state) => state.auth.user)
   const projectId = route?.params?.projectId
+  // A notification's project section opens on this project next (web).
+  useEffect(() => { rememberOwnerProject(projectId) }, [projectId])
   const [project, setProject] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')

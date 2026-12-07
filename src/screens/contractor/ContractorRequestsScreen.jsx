@@ -144,6 +144,13 @@ export default function ContractorRequestsScreen({ navigation, route }) {
     setFilter(requestedStatus)
     navigation.setParams?.({ status: undefined })
   }, [requestedStatus, navigation])
+  // A supplier notification opens the Supplier Requests tab (web ?tab=supplier).
+  const requestedTab = route?.params?.tab
+  useEffect(() => {
+    if (requestedTab !== 'supplier' && requestedTab !== 'owner') return
+    setActiveTab(requestedTab)
+    navigation.setParams?.({ tab: undefined })
+  }, [requestedTab, navigation])
   const [search, setSearch] = useState('')
   const [sortOrder, setSortOrder] = useState('newest')
   const [view, setView] = useState('cards')
@@ -414,16 +421,18 @@ export default function ContractorRequestsScreen({ navigation, route }) {
                 <View key={request.id} style={styles.view10}>
                   <View style={styles.view11}>
                                         <Image source={userAvatarSource(request, isOwnerTab ? 'OWNER' : 'SUPPLIER')} style={{ width: 40, height: 40, borderRadius: 20 }} contentFit="cover" />
-                    <View style={styles.actionButton}>
+                    <View style={styles.nameColumn}>
                       <Text style={styles.text6} numberOfLines={1}>{request.sender_name}</Text>
                       {!isOwnerTab && request.profile_title && request.profile_title !== request.sender_name ? (
                         <Text style={styles.text4} numberOfLines={1}>{request.profile_title}</Text>
                       ) : (
-                        <Text style={styles.text4}>{t(rowNotes[category])}</Text>
+                        <Text style={styles.text4} numberOfLines={1}>{t(rowNotes[category])}</Text>
                       )}
                     </View>
-                    <View style={styles.badgeStack}><RequestStatusBadge category={category} sentLabel={t(isOwnerTab ? 'dash.contractor.status.proposalSent' : 'dash.common.requestSent')} />{flow ? <FlowBadge flow={flow} /> : null}</View>    
-                                  </View>
+                  </View>
+                  {/* Status badges on their own row: beside the name, a long one
+                      ("Confirmed — awaiting owner assignment") squeezed the name to a sliver. */}
+                  <View style={styles.badgeRow}><RequestStatusBadge category={category} sentLabel={t(isOwnerTab ? 'dash.contractor.status.proposalSent' : 'dash.common.requestSent')} />{flow ? <FlowBadge flow={flow} /> : null}</View>
 
                   {(isOwnerTab || request.project_id) ? (
                     <Text style={styles.text7} numberOfLines={1}>{request.project_title}</Text>
@@ -614,6 +623,8 @@ const styles = createStyles((c) => ({
   pressable2: { borderBottomWidth: 1, borderColor: c.borderSoft, backgroundColor: c.card, paddingHorizontal: 3.5, paddingVertical: 10.5 },
   view8: { flexDirection: 'row', alignItems: 'center', gap: 10.5 },
   actionButton: { flex: 1 },
+  nameColumn: { flex: 1, minWidth: 0 },
+  badgeRow: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   text3: { fontSize: 13, fontWeight: '800', color: c.text },
   text4: { fontSize: 11, fontWeight: '600', color: c.textMuted },
   text5: { fontSize: 11, fontWeight: '600', color: c.textSecondary },

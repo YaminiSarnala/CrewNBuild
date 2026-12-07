@@ -3,7 +3,9 @@
 //
 // Builder (CONTRACTOR) only: tab labels follow the selected language (web keys)
 // and the tabs carry the web sidebar's badges (BuilderInbox).
+import { View } from 'react-native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
+import { getFocusedRouteNameFromRoute } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLanguage } from '../i18n/LanguageContext'
 import { useNotifications } from '../notifications/NotificationsContext'
@@ -11,6 +13,12 @@ import { useTheme } from '../theme/ThemeContext'
 import { COLORS, SHADOW } from '../theme/tokens'
 import { TAB_CONFIGS } from './tabConfigs'
 import { BuilderInboxProvider, useBuilderInbox } from '../components/builder/BuilderInbox'
+import { useEquipment } from '../screens/supplier/equipment/EquipmentContext'
+import { useLabour } from '../screens/supplier/labour/LabourContext'
+import ViswaChat from '../components/assistant/ViswaChat'
+
+// Set EXPO_PUBLIC_ASSISTANT_ENABLED=false to hide Viswa (web VITE_ASSISTANT_ENABLED).
+const ASSISTANT_ENABLED = process.env.EXPO_PUBLIC_ASSISTANT_ENABLED !== 'false'
 
 const Tab = createBottomTabNavigator()
 
@@ -33,8 +41,9 @@ function builderBadges(inbox) {
 function makeRoleTabs(role) {
   const tabs = TAB_CONFIGS[role]
 
-  // `badges` (Builder only) overrides the per-tab notification badge.
-  function TabsNavigator({ badges }) {
+  // `badges` (Builder only) overrides the per-tab notification badge;
+  // `extraBadges` sets the badge of the tabs it names (Supplier Assignments).
+  function TabsNavigator({ badges, extraBadges }) {
     // Android draws edge-to-edge, so the bar must clear the system navigation
     // buttons itself; a fixed height would put the tabs underneath them.
     const insets = useSafeAreaInsets()
@@ -68,7 +77,7 @@ function makeRoleTabs(role) {
         {tabs.map(({ name, label, labelKey, badgeSections, icon: Icon, component }) => {
           // Unread notifications for the sections this tab leads to, as the web's nav badges.
           const sectionBadge = (badgeSections || []).reduce((total, section) => total + Number(badgeCounts?.[section] || 0), 0)
-          const badge = badges ? badges[name] : badgeText(sectionBadge)
+          const badge = extraBadges && name in extraBadges ? extraBadges[name] : badges ? badges[name] : badgeText(sectionBadge)
           return (
             <Tab.Screen
               key={name}
@@ -88,6 +97,38 @@ function makeRoleTabs(role) {
     )
   }
 
+  // Equipment / Labour Supplier: Assignments counts the accepted requests
+  // (web SupplierDashboard nav: equipmentAssignments / laborAssignments).
+  if (role === 'SUPPLIER_EQUIPMENT') {
+    return function EquipmentTabsNavigator() {
+      const { requests } = useEquipment()
+      const accepted = requests.filter((request) => request.status === 'ACCEPTED').length
+      return <TabsNavigator extraBadges={{ SupplierAssignmentsTab: badgeText(accepted) }} />
+    }
+  }
+  if (role === 'SUPPLIER_LABOUR') {
+    return function LabourTabsNavigator() {
+      const { requests } = useLabour()
+      const accepted = requests.filter((request) => request.status === 'ACCEPTED').length
+      return <TabsNavigator extraBadges={{ SupplierLabourAssignmentsTab: badgeText(accepted) }} />
+    }
+  }
+  // House Owner: the tabs plus Viswa, the assistant bubble (web AssistantMount
+  // shows it to owners only), sitting just above the tab bar.
+  if (role === 'OWNER') {
+    return function OwnerTabsNavigator({ navigation, route }) {
+      const insets = useSafeAreaInsets()
+      const currentTab = getFocusedRouteNameFromRoute(route) ?? 'OwnerHomeTab'
+      return (
+        <View style={{ flex: 1 }}>
+          <TabsNavigator />
+          {ASSISTANT_ENABLED ? (
+            <ViswaChat navigation={navigation} currentTab={currentTab} bottom={58 + Math.max(insets.bottom, 8) + 14} />
+          ) : null}
+        </View>
+      )
+    }
+  }
   if (role !== 'CONTRACTOR') {
     return function RoleTabsNavigator() {
       return <TabsNavigator />

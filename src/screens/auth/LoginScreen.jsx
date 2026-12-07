@@ -10,7 +10,7 @@ import { useRef, useState } from 'react'
 import { View, Text, ScrollView, Pressable, KeyboardAvoidingView, ActivityIndicator } from 'react-native'
 import { Image } from 'expo-image'
 import { useDispatch, useSelector } from 'react-redux'
-import { ArrowRight } from 'lucide-react-native'
+import { ArrowRight, Calculator } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Field, ErrorBanner } from '../../components/Field'
 import { toast, ToastMessage } from '../../components/Toast'
@@ -202,6 +202,12 @@ export default function LoginScreen({ navigation }) {
               <Text style={[styles.text6, { fontSize: 13.5 }]}>
                 {t('login.new')} {t('site.nav.signup')}
               </Text>
+            </Pressable>
+
+            {/* The public cost estimator (web landing "Get Free Estimate"); no sign-in needed. */}
+            <Pressable onPress={() => navigation.navigate('Estimate')} accessibilityRole="link" style={styles.estimateLink}>
+              <Calculator size={15} color="#1a5038" />
+              <Text style={[styles.text6, { fontSize: 13.5 }]}>{t('landing.freeEstimate.button')}</Text>
             </Pressable>
 
             <Text style={[styles.text9, { fontSize: 11.5, lineHeight: 17 }]}>
@@ -405,5 +411,6 @@ const styles = createStyles((c) => ({
   pressable2: { alignItems: 'center', borderRadius: 9999, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, paddingVertical: 12.25 },
   text8: { fontFamily: 'Inter_700Bold', color: c.text },
   pressable3: { marginTop: 21, alignItems: 'center' },
+  estimateLink: { marginTop: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   text9: { marginTop: 17.5, textAlign: 'center', fontFamily: 'Inter_400Regular', color: c.textFaint },
 }))

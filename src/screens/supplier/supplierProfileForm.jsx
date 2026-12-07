@@ -7,9 +7,11 @@
 // never blanks a field this form does not show (logo, photo, gallery, documents
 // an older screen saved without a type).
 import { useCallback, useMemo, useState } from 'react'
-import { View, Text, Pressable } from 'react-native'
+import { View, Text, Pressable, Platform } from 'react-native'
+import { Image } from 'expo-image'
 import * as DocumentPicker from 'expo-document-picker'
-import { Check, FileText, Package } from 'lucide-react-native'
+import * as ImagePicker from 'expo-image-picker'
+import { Check, FileText, ImagePlus, Package } from 'lucide-react-native'
 import { Panel } from '../../components/DashboardShell'
 import EmailSection from '../../components/EmailSection'
 import { ErrorAnchor } from '../../components/ScrollToError'
@@ -18,6 +20,7 @@ import { toast } from '../../components/Toast'
 import { PincodeAreaHint, SelectField } from '../../components/form'
 import { usePincodeAreaLookup } from '../../hooks/usePincodeAreaLookup'
 import { uploadLocalFile } from '../../api/upload'
+import { imageSource } from '../../api/client'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { optionLabel, BUSINESS_TYPE_KEYS, DOCUMENT_TYPE_KEYS, SUPPLIER_CATEGORY_KEYS, SUPPLIER_TYPE_KEYS } from '../../i18n/optionKeys'
 import { apiErrorText } from '../../utils/builderHelpers'
@@ -31,6 +34,15 @@ import { COLORS } from '../../theme/tokens'
 import { createStyles } from '../../theme/createStyles'
 
 const uploadedUrl = (uploaded) => uploaded?.url || uploaded?.file_url || uploaded?.path || ''
+
+// The server takes JPG, PNG and WebP only (HEIC etc. go up as JPEG).
+const IMAGE_MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }
+function galleryFile(asset, index) {
+  const ext = String(asset.fileName || asset.uri || '').split('?')[0].split('.').pop()?.toLowerCase()
+  const known = IMAGE_MIME[ext]
+  const fileName = known ? (asset.fileName || `gallery-${index + 1}.${ext}`) : `gallery-${index + 1}.jpg`
+  return { file: { ...asset, mimeType: known || 'image/jpeg', fileName }, fileName }
+}
 
 // "Type: url" entries are typed documents; anything else an older screen saved is kept as it is.
 function splitDocuments(saved) {
@@ -67,6 +79,7 @@ function stateFrom(profile, user) {
     supplies: listOf(source.categories),
     documents: typed,
     untypedDocuments: untyped,
+    gallery: listOf(source.gallery),
   }
 }
 
@@ -82,6 +95,7 @@ export function useSupplierProfileForm(profile, user) {
   const [supplies, setSupplies] = useState(initial.supplies)
   const [documents, setDocuments] = useState(initial.documents)
   const [untypedDocuments, setUntypedDocuments] = useState(initial.untypedDocuments)
+  const [gallery, setGallery] = useState(initial.gallery)
   const [errors, setErrors] = useState({})
   const [uploading, setUploading] = useState('')
   const [branch, setBranch] = useState(null)
@@ -97,6 +111,7 @@ export function useSupplierProfileForm(profile, user) {
     setSupplies(next.supplies)
     setDocuments(next.documents)
     setUntypedDocuments(next.untypedDocuments)
+    setGallery(next.gallery)
     setErrors({})
     setBranch(null)
   }, [user])
@@ -150,6 +165,39 @@ export function useSupplierProfileForm(profile, user) {
     }
   }
 
+  // Web "Upload Gallery Images": several pictures at once, each uploaded straight
+  // away (POST /files/upload) and added to the list the one Save writes.
+  async function uploadGallery() {
+    if (uploading) return
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+      allowsMultipleSelection: true,
+      selectionLimit: 10,
+      ...(Platform.OS === 'ios'
+        ? { preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible }
+        : null),
+    })
+    if (result.canceled || !result.assets?.length) return
+    setUploading('gallery')
+    const added = []
+    let failed = 0
+    for (const [index, asset] of result.assets.entries()) {
+      try {
+        const { file, fileName } = galleryFile(asset, index)
+        const url = uploadedUrl(await uploadLocalFile(file, fileName))
+        if (!url) throw new Error('upload answered without a url')
+        added.push(url)
+      } catch {
+        failed += 1
+      }
+    }
+    setUploading('')
+    if (added.length) setGallery((current) => [...current, ...added.filter((url) => !current.includes(url))])
+    // A picture that did not upload is said out loud, as on the web.
+    if (failed) toast.error(t('cps.uploadFailed'))
+  }
+
   /** The web's supplier checks; returns the errors (empty when the form can be saved). */
   function validate() {
     const text = supplierTextKeys(kind)
@@ -191,12 +239,12 @@ export function useSupplierProfileForm(profile, user) {
         ...Object.entries(documents).map(([documentType, url]) => `${documentType}: ${url}`),
         ...untypedDocuments,
       ].join(', '),
-      gallery: listOf(current.gallery).join(', '),
+      gallery: gallery.join(', '),
     }
   }
 
   return {
-    form, update, locations, setLocation, supplies, toggleSupply, documents, uploadDocument, uploading,
+    form, update, locations, setLocation, supplies, toggleSupply, documents, uploadDocument, uploading, gallery, uploadGallery,
     errors, setErrors, validate, payload, reset, kind, savedCategory, country, pincodeLookup, branch, setBranch,
   }
 }
@@ -213,9 +261,11 @@ function Chip({ label, on, onPress }) {
 /** The form's fields, in the web Complete Profile's order. */
 // `addEmail`: with no e-mail on the account, show the add-and-verify section in
 // its place (Complete Profile; the Profile screen has its own e-mail section).
-export function SupplierProfileFields({ state, email, addEmail = false }) {
+// `showGallery`: the Profile screen's edit mode (web supplierProfilePanel);
+// Complete Profile has no gallery, as on the web.
+export function SupplierProfileFields({ state, email, addEmail = false, showGallery = false }) {
   const { t } = useLanguage()
-  const { form, update, locations, setLocation, supplies, toggleSupply, documents, uploadDocument, uploading, errors, kind, savedCategory, country, pincodeLookup, branch, setBranch } = state
+  const { form, update, locations, setLocation, supplies, toggleSupply, documents, uploadDocument, uploading, gallery, uploadGallery, errors, kind, savedCategory, country, pincodeLookup, branch, setBranch } = state
   const text = supplierTextKeys(kind)
   const india = isIndia(country)
   const supplyChoices = materialSupplyOptions(supplies)
@@ -337,6 +387,28 @@ export function SupplierProfileFields({ state, email, addEmail = false }) {
             </Pressable>
           )
         })}
+        {showGallery ? (
+          <>
+            <Pressable
+              onPress={uploadGallery}
+              disabled={Boolean(uploading)}
+              accessibilityRole="button"
+              style={[styles.galleryButton, uploading && uploading !== 'gallery' ? styles.dim : null]}
+            >
+              <ImagePlus size={15} color={COLORS.brand[700]} />
+              <Text style={styles.galleryButtonText}>
+                {uploading === 'gallery' ? t('ps.doc.actionUploading') : t('dash.supplier.profile.uploadGalleryImages')}
+              </Text>
+            </Pressable>
+            {gallery.length ? (
+              <View style={styles.gallery}>
+                {gallery.map((image) => (
+                  <Image key={image} source={imageSource(image)} style={styles.galleryImage} contentFit="cover" />
+                ))}
+              </View>
+            ) : null}
+          </>
+        ) : null}
       </Panel>
     </>
   )
@@ -366,5 +438,9 @@ const styles = createStyles((c) => ({
   docState: { marginTop: 2, fontSize: 12, fontFamily: 'Inter_500Medium', color: c.textFaint },
   docStateDone: { color: c.brandText },
   docAction: { borderRadius: 8, borderWidth: 1, borderColor: c.border, paddingHorizontal: 10, paddingVertical: 6, fontSize: 12, fontFamily: 'Inter_700Bold', color: c.brandText, overflow: 'hidden' },
+  galleryButton: { marginTop: 6, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, borderRadius: 10, borderWidth: 1, borderStyle: 'dashed', borderColor: c.border, backgroundColor: c.subtle, paddingHorizontal: 12 },
+  galleryButtonText: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.brandText },
+  gallery: { marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  galleryImage: { height: 88, width: 88, borderRadius: 12 },
   docActionDone: { borderColor: '#1a5038', backgroundColor: '#1a5038', color: '#ffffff' },
 }))

@@ -4,6 +4,11 @@ export async function fetchNotifications() {
   return (await apiClient.get('/notifications')).data
 }
 
+// One notification read (web markNotificationRead).
+export async function markNotificationRead(notificationId) {
+  return (await apiClient.post(`/notifications/${notificationId}/read`)).data
+}
+
 export async function markNotificationsRead() {
   return (await apiClient.post('/notifications/read-all')).data
 }

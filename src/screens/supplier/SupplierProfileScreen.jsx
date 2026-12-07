@@ -1,6 +1,6 @@
 // Port of web pages/supplier/supplierProfilePanel.jsx (+ the dashboard's
 // uploadSupplierProfileImage, uploadSupplierStoreLogo, saveSupplierProfileChanges
-// and DeleteAccountSection). Opened from the header photo on every supplier tab.
+// PhoneChangeSection, EmailVerificationSection and DeleteAccountSection). Opened from the header photo on every supplier tab.
 //
 // Reads like the web: plain information until Edit, then one form and one Save
 // for the whole profile (PATCH /auth/complete-profile with the full payload).
@@ -11,21 +11,25 @@ import { View, Text, Pressable, Platform } from 'react-native'
 import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
 import { useDispatch, useSelector } from 'react-redux'
-import { Camera, Pencil, Save, Store, Trash2, X } from 'lucide-react-native'
+import { Camera, LifeBuoy, Pencil, Save, Store, Trash2, X } from 'lucide-react-native'
 import { Panel, PanelState } from '../../components/DashboardShell'
 import PreferenceRows from '../../components/PreferenceRows'
 import { ActionButton, InfoRow, Section, StackScreenShell } from '../../components/builder/BuilderUi'
 import { toast } from '../../components/Toast'
 import EmailSection from '../../components/EmailSection'
+import PhoneChangeSection from '../../components/PhoneChangeSection'
+import { usePhoneConfig } from '../../components/WhatsAppCode'
 import { completeUserProfile, updateBusinessLogo, updateProfileImage } from '../../api/auth'
 import { uploadLocalFile } from '../../api/upload'
 import { imageSource } from '../../api/client'
 import ProfilePhotoSheet from '../../components/ProfilePhotoSheet'
+import HelpCenterSheet from '../../components/HelpCenterSheet'
 import { mergeUser } from '../../store/authSlice'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { optionLabel, BUSINESS_TYPE_KEYS, DOCUMENT_TYPE_KEYS, SUPPLIER_CATEGORY_KEYS, SUPPLIER_TYPE_KEYS } from '../../i18n/optionKeys'
 import { apiErrorText } from '../../utils/builderHelpers'
 import { fieldErrorsFrom } from '../../utils/profileValidation'
+import { useResponsive } from '../../hooks/useResponsive'
 import { useSupplier } from './SupplierContext'
 import { listOf, supplierTextKeys } from './supplierKinds'
 import { SupplierProfileFields, useSupplierProfileForm } from './supplierProfileForm'
@@ -76,8 +80,14 @@ export default function SupplierProfileScreen({ navigation }) {
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState('')
   const [photoOpen, setPhotoOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const formState = useSupplierProfileForm(profile, user)
+  const { gutter } = useResponsive()
   const text = supplierTextKeys(formState.kind)
+  // The mobile-number change (WhatsApp code), shown where the web shows it:
+  // the server's phone check is on and the account is in India.
+  const phoneConfig = usePhoneConfig()
+  const showPhoneChange = Boolean(phoneConfig.signup) && (!user?.country_of_residence || user.country_of_residence === 'India')
 
   const startEditing = () => {
     formState.reset(profile)
@@ -202,7 +212,7 @@ export default function SupplierProfileScreen({ navigation }) {
 
       {profile && editing ? (
         <>
-          <SupplierProfileFields state={formState} email={user?.email || profile.email} />
+          <SupplierProfileFields state={formState} email={user?.email || profile.email} showGallery />
           <Section style={styles.actions}>
             <ActionButton label={t('dash.common.cancel')} tone="outline" icon={X} onPress={cancelEditing} disabled={saving} />
             <ActionButton label={saving ? t('dash.common.saving') : t('dash.common.save')} icon={Save} busy={saving} onPress={save} />
@@ -256,8 +266,20 @@ export default function SupplierProfileScreen({ navigation }) {
             ) : null}
           </Panel>
 
+          {/* Its own card (title, current number, Change), as on the Builder's settings. */}
+          {showPhoneChange ? (
+            <View style={[styles.phoneCard, { marginHorizontal: gutter }]}>
+              <PhoneChangeSection />
+            </View>
+          ) : null}
+
           <Panel title={t('dash.common.email')}>
             <EmailSection />
+          </Panel>
+
+          {/* The web account menu's Help & Feedback (the Help Center). */}
+          <Panel title={t('ui.helpFeedback')}>
+            <ActionButton label={t('ui.helpCenter')} tone="outline" icon={LifeBuoy} onPress={() => setHelpOpen(true)} />
           </Panel>
 
           <Panel title={t('account.delete')}>
@@ -267,6 +289,7 @@ export default function SupplierProfileScreen({ navigation }) {
         </>
       ) : null}
       <ProfilePhotoSheet visible={photoOpen} onClose={() => setPhotoOpen(false)} />
+      <HelpCenterSheet visible={helpOpen} onClose={() => setHelpOpen(false)} />
     </StackScreenShell>
   )
 }
@@ -285,6 +308,8 @@ const styles = createStyles((c) => ({
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginBottom: 14 },
   document: { marginBottom: 6, borderRadius: 10, backgroundColor: c.subtle, paddingHorizontal: 12, paddingVertical: 9, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.textSecondary, overflow: 'hidden' },
   none: { marginBottom: 10, fontSize: 13, lineHeight: 19, fontFamily: 'Inter_500Medium', color: c.textMuted },
+  // The Panel card without its title row (PhoneChangeSection has its own heading).
+  phoneCard: { marginBottom: 14, borderRadius: 21, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, padding: 17.5 },
   gallery: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   galleryImage: { height: 88, width: 88, borderRadius: 12 },
 }))

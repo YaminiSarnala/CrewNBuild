@@ -13,7 +13,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { View, Text, Pressable, TextInput } from 'react-native'
 import { useSelector } from 'react-redux'
 import { useFocusEffect } from '@react-navigation/native'
-import { Building2, ChevronRight, FileText, Package, Search, Tags, UserSearch, Users, X } from 'lucide-react-native'
+import { FileText, Package, Search, Tags, Users, X } from 'lucide-react-native'
 import DashboardShell from '../../components/DashboardShell'
 import { SkeletonStats } from '../../components/Skeleton'
 import { StatCard, WelcomeBanner } from '../../components/builder/BuilderDashboardParts'
@@ -30,6 +30,7 @@ import { createStyles } from '../../theme/createStyles'
 import { useSupplier } from './SupplierContext'
 import { money, useSupplierListings } from './products/productParts'
 import { QuickActions, RecentActivity, RecentRequests, SalesOverview, SearchResults, TopProducts } from './dashboard/dashboardParts'
+import SupplierNavCards from './clients/SupplierNavCards'
 
 // Records created in the last seven days, from the stored `created_at`.
 const createdThisWeek = (list) => {
@@ -130,19 +131,8 @@ export default function SupplierDashboard({ navigation }) {
           </View>
         )}
 
-        {/* My Projects and Find Clients open from here (no More tab). */}
-        <View style={styles.navRow}>
-          {[
-            { route: 'SupplierMyProjects', label: t('ui.myProjects'), icon: Building2 },
-            { route: 'SupplierFindClients', label: t('ui.findClients'), icon: UserSearch },
-          ].map(({ route, label, icon: Icon }) => (
-            <Pressable key={route} onPress={() => navigation.navigate(route)} style={styles.navCard} accessibilityRole="button">
-              <View style={styles.navIcon}><Icon size={18} color={COLORS.brand[800]} /></View>
-              <Text style={styles.navText} numberOfLines={1}>{label}</Text>
-              <ChevronRight size={16} color={COLORS.slate[400]} />
-            </Pressable>
-          ))}
-        </View>
+        {/* My Projects and Find Clients open from here (no More tab); Find Clients counts new nearby clients. */}
+        <SupplierNavCards navigation={navigation} />
 
         <View style={styles.searchBox}>
           <Search size={16} color={COLORS.slate[400]} />
@@ -187,10 +177,6 @@ const styles = createStyles((c) => ({
   nudge: { borderRadius: 14, borderWidth: 1, borderColor: c.brandBorderStrong, backgroundColor: c.brandSoft, paddingHorizontal: 14, paddingVertical: 10 },
   nudgeText: { fontSize: 12.5, lineHeight: 18, fontFamily: 'Inter_700Bold', color: c.brandTextStrong },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  navRow: { flexDirection: 'row', gap: 10 },
-  navCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, paddingHorizontal: 12, paddingVertical: 13 },
-  navIcon: { height: 34, width: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: c.brandSoft },
-  navText: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: c.text },
   searchBox: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, paddingHorizontal: 12 },
   searchInput: { flex: 1, height: '100%', fontSize: 13.5, fontFamily: 'Inter_500Medium', color: c.text },
 }))

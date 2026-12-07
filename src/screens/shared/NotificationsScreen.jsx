@@ -10,6 +10,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import ScreenHeader from '../../components/ScreenHeader'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { useNotifications } from '../../notifications/NotificationsContext'
+import { markNotificationRead } from '../../api/notifications'
+import { fetchOwnerProjects } from '../../api/projects'
+import { lastOwnerProjectId } from '../owner/lastOwnerProject'
 import { formatDateTime } from '../../utils/formatters'
 import { COLORS } from '../../theme/tokens'
 import { createStyles } from '../../theme/createStyles'
@@ -28,16 +31,52 @@ const MODULE_KEYS = {
   adverts: 'ui.shared.moduleAdverts',
 }
 
-// Where an owner's notification leads. Requests, builders, suppliers and
-// escrow live inside a project, so those open the Projects list.
-const OWNER_TABS = {
-  project: 'OwnerProjectsTab',
-  estimate: 'OwnerProjectsTab',
-  request: 'OwnerProjectsTab',
-  contractor: 'OwnerProjectsTab',
-  supplier: 'OwnerProjectsTab',
-  escrow: 'OwnerProjectsTab',
-  general: 'OwnerProfileTab',
+// Where a notification leads, as the web NotificationBell decides it. A row
+// with a `category` follows the category; an older row follows its text and
+// module (web notificationTargetTab).
+function legacyTarget(notification, role) {
+  const content = `${notification.title || ''} ${notification.body || ''}`.toLowerCase()
+  if (role === 'SUPPLIER' && content.includes('purchase request')) return 'requests'
+  if (content.includes('request') || content.includes('quotation') || content.includes('assignment')) return 'messages'
+  const byModule = {
+    message: 'messages', request: 'messages', project: 'projects', estimate: 'projects', escrow: 'escrow',
+    contractor: role === 'SUPPLIER' ? 'findClients' : 'builders',
+    supplier: role === 'SUPPLIER' ? 'findClients' : 'suppliers',
+  }
+  return byModule[notification.module] || 'profile'
+}
+
+// House Owner categories -> web OwnerDashboard's pending tab.
+const OWNER_CATEGORY = {
+  NEGOTIATION: 'requests', ENGINEER: 'requests', SUPPLIER: 'suppliers', MATERIAL: 'suppliers',
+  PROJECT: 'projects', ASSIGNMENT: 'projects', LABOR: 'projects', EQUIPMENT: 'projects',
+  PROPERTY: 'messages', ACCOUNT: 'profile',
+}
+// Builder categories -> web /contractor/* page (live NotificationBell, role BUILDER).
+const BUILDER_CATEGORY = {
+  NEGOTIATION: 'requests', SUPPLIER: 'supplierRequests', ENGINEER: 'engineers',
+  PROJECT: 'projects', ASSIGNMENT: 'projects', MATERIAL: 'projects', LABOR: 'projects', EQUIPMENT: 'projects',
+  PROPERTY: 'messages', ACCOUNT: 'profile',
+}
+// Site Engineer categories -> web /engineer/* page.
+const ENGINEER_CATEGORY = {
+  ENGINEER: 'opportunities', NEGOTIATION: 'opportunities', PROJECT: 'projects',
+  MATERIAL: 'supplies', LABOR: 'supplies', EQUIPMENT: 'supplies', ASSIGNMENT: 'supplies', ACCOUNT: 'profile',
+}
+// Supplier categories -> web /supplier/* page.
+const SUPPLIER_CATEGORY = {
+  MATERIAL: 'requests', LABOR: 'requests', EQUIPMENT: 'requests', SUPPLIER: 'requests',
+  ASSIGNMENT: 'myProjects', PROJECT: 'findClients', NEGOTIATION: 'findClients',
+  PROPERTY: 'messages', ACCOUNT: 'profile',
+}
+
+// The project tabs a section can open (web projectSectionIds); one the project
+// does not have opens the project itself.
+function ownerProjectTabs(project) {
+  const own = project?.construction_type === 'SELF_CONSTRUCTION'
+    ? ['requests', 'siteEngineer', 'suppliers']
+    : ['builders', 'requests', 'assignBuilder']
+  return [...own, 'escrow']
 }
 
 export default function NotificationsScreen({ navigation }) {
@@ -54,14 +93,77 @@ export default function NotificationsScreen({ navigation }) {
     setRefreshing(false)
   }, [reload])
 
-  const open = (notification) => {
+  // Owner: a project section (requests, builders, suppliers, escrow) opens on
+  // the project last opened, else the first one (web notificationDestination).
+  const openOwner = async (target) => {
+    if (target === 'messages') return navigation.navigate('Messages')
+    if (target === 'profile') return navigation.navigate('OwnerHome', { screen: 'OwnerProfileTab' })
+    if (target === 'projects') return navigation.navigate('OwnerHome', { screen: 'OwnerProjectsTab' })
+    const list = await fetchOwnerProjects().catch(() => [])
+    const projects = Array.isArray(list) ? list : []
+    const project = projects.find((item) => String(item.id) === lastOwnerProjectId()) || projects[0]
+    if (!project) return navigation.navigate('OwnerHome', { screen: 'OwnerProjectsTab' })
+    const tab = ownerProjectTabs(project).includes(target) ? target : undefined
+    return navigation.navigate('OwnerProject', { projectId: project.id, ...(tab ? { tab } : {}) })
+  }
+
+  const openSupplier = (target) => {
+    if (target === 'messages') return navigation.navigate('Messages')
+    if (target === 'profile') return navigation.navigate('SupplierProfile')
+    if (target === 'findClients') return navigation.navigate('SupplierFindClients')
+    if (target === 'myProjects') return navigation.navigate('SupplierMyProjects')
+    if (target === 'requests') return navigation.navigate('SupplierHome', { screen: 'SupplierRequestsTab' })
+    return navigation.navigate('SupplierHome', { screen: 'SupplierHomeTab' })
+  }
+
+  // Builder: the web /contractor/* page for the target.
+  const openBuilder = (target) => {
+    const tab = (screen, params) => navigation.navigate('ContractorHome', { screen, ...(params ? { params } : {}) })
+    if (target === 'messages') return navigation.navigate('Messages')
+    if (target === 'profile') return navigation.navigate('BuilderProfileSettings')
+    if (target === 'requests') return tab('ContractorRequestsTab', { tab: 'owner' })
+    if (target === 'supplierRequests') return tab('ContractorRequestsTab', { tab: 'supplier' })
+    if (target === 'engineers') return tab('ContractorPartnersTab')
+    if (target === 'projects') return tab('ContractorProjectsTab')
+    return tab('ContractorHomeTab')
+  }
+
+  // Site Engineer: the web /engineer/* page for the target.
+  const openEngineer = (target) => {
+    const tab = (screen) => navigation.navigate('EngineerHome', { screen })
+    if (target === 'messages') return navigation.navigate('Messages')
+    if (target === 'profile') return navigation.navigate('EngineerProfile')
+    if (target === 'opportunities') return tab('EngineerJobsTab')
+    if (target === 'projects') return tab('EngineerProjectsTab')
+    if (target === 'supplies') return tab('EngineerSuppliersTab')
+    return tab('EngineerHomeTab')
+  }
+
+  const open = async (notification) => {
+    // Tapping one reads it (web markOneAsRead: POST /notifications/{id}/read).
+    if (!notification.is_read) markNotificationRead(notification.id).catch(() => {}).finally(reload)
+    const role = user?.role
     const content = `${notification.title || ''} ${notification.body || ''}`.toLowerCase()
     if (notification.module === 'message' || (content.includes('message') && !content.includes('request'))) {
       navigation.navigate('Messages')
       return
     }
-    if (user?.role === 'OWNER' && OWNER_TABS[notification.module]) {
-      navigation.navigate('OwnerHome', { screen: OWNER_TABS[notification.module] })
+    if (role === 'OWNER') {
+      await openOwner((notification.category && OWNER_CATEGORY[notification.category]) || legacyTarget(notification, role))
+      return
+    }
+    if (role === 'CONTRACTOR') {
+      // Web: an uncategorised assignment / offer / contract update opens the requests board.
+      const legacy = /assign|counter-offer|offer accepted|offer rejected|contract/.test(content) ? 'requests' : legacyTarget(notification, role)
+      openBuilder(notification.category ? (BUILDER_CATEGORY[notification.category] || 'home') : legacy)
+      return
+    }
+    if (role === 'ENGINEER') {
+      openEngineer(notification.category ? (ENGINEER_CATEGORY[notification.category] || 'home') : legacyTarget(notification, role))
+      return
+    }
+    if (role === 'SUPPLIER') {
+      openSupplier(notification.category ? (SUPPLIER_CATEGORY[notification.category] || 'home') : legacyTarget(notification, role))
       return
     }
     navigation.goBack()
