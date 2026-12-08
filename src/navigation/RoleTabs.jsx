@@ -5,7 +5,7 @@
 // and the tabs carry the web sidebar's badges (BuilderInbox).
 import { View } from 'react-native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
-import { getFocusedRouteNameFromRoute } from '@react-navigation/native'
+import { getFocusedRouteNameFromRoute, useNavigation, useRoute } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLanguage } from '../i18n/LanguageContext'
 import { useNotifications } from '../notifications/NotificationsContext'
@@ -99,53 +99,63 @@ function makeRoleTabs(role) {
 
   // Equipment / Labour Supplier: Assignments counts the accepted requests
   // (web SupplierDashboard nav: equipmentAssignments / laborAssignments).
-  if (role === 'SUPPLIER_EQUIPMENT') {
-    return function EquipmentTabsNavigator() {
-      const { requests } = useEquipment()
-      const accepted = requests.filter((request) => request.status === 'ACCEPTED').length
-      return <TabsNavigator extraBadges={{ SupplierAssignmentsTab: badgeText(accepted) }} />
-    }
+  function EquipmentTabsNavigator() {
+    const { requests } = useEquipment()
+    const accepted = requests.filter((request) => request.status === 'ACCEPTED').length
+    return <TabsNavigator extraBadges={{ SupplierAssignmentsTab: badgeText(accepted) }} />
   }
-  if (role === 'SUPPLIER_LABOUR') {
-    return function LabourTabsNavigator() {
-      const { requests } = useLabour()
-      const accepted = requests.filter((request) => request.status === 'ACCEPTED').length
-      return <TabsNavigator extraBadges={{ SupplierLabourAssignmentsTab: badgeText(accepted) }} />
-    }
+  function LabourTabsNavigator() {
+    const { requests } = useLabour()
+    const accepted = requests.filter((request) => request.status === 'ACCEPTED').length
+    return <TabsNavigator extraBadges={{ SupplierLabourAssignmentsTab: badgeText(accepted) }} />
   }
-  // House Owner: the tabs plus Viswa, the assistant bubble (web AssistantMount
-  // shows it to owners only), sitting just above the tab bar.
-  if (role === 'OWNER') {
-    return function OwnerTabsNavigator({ navigation, route }) {
-      const insets = useSafeAreaInsets()
-      const currentTab = getFocusedRouteNameFromRoute(route) ?? 'OwnerHomeTab'
-      return (
-        <View style={{ flex: 1 }}>
-          <TabsNavigator />
-          {ASSISTANT_ENABLED ? (
-            <ViswaChat navigation={navigation} currentTab={currentTab} bottom={58 + Math.max(insets.bottom, 8) + 14} />
-          ) : null}
-        </View>
-      )
-    }
-  }
-  if (role !== 'CONTRACTOR') {
-    return function RoleTabsNavigator() {
-      return <TabsNavigator />
-    }
-  }
-
+  // Builder: the web sidebar's badges (BuilderInbox).
   function BuilderTabsWithBadges() {
     const inbox = useBuilderInbox()
     return <TabsNavigator badges={builderBadges(inbox)} />
   }
-  return function RoleTabsNavigator() {
+  function BuilderTabsNavigator() {
     return (
       <BuilderInboxProvider>
         <BuilderTabsWithBadges />
       </BuilderInboxProvider>
     )
   }
+
+  const Inner = role === 'SUPPLIER_EQUIPMENT' ? EquipmentTabsNavigator
+    : role === 'SUPPLIER_LABOUR' ? LabourTabsNavigator
+      : role === 'CONTRACTOR' ? BuilderTabsNavigator
+        : TabsNavigator
+
+  // Every role: the tabs plus Viswa, the assistant bubble (the live web's
+  // AssistantMount shows it to every signed-in user), just above the tab bar.
+  return function RoleTabsNavigator() {
+    return (
+      <WithViswa roleKey={role}>
+        <Inner />
+      </WithViswa>
+    )
+  }
+}
+
+/**
+ * The role's tabs with Viswa on top. The route is the dashboard screen's (a
+ * Supplier's tabs render inside SupplierHome, not as a screen of their own), and
+ * its nested state names the focused tab.
+ */
+function WithViswa({ roleKey, children }) {
+  const navigation = useNavigation()
+  const route = useRoute()
+  const insets = useSafeAreaInsets()
+  const currentTab = getFocusedRouteNameFromRoute(route) ?? TAB_CONFIGS[roleKey][0].name
+  return (
+    <View style={{ flex: 1 }}>
+      {children}
+      {ASSISTANT_ENABLED ? (
+        <ViswaChat navigation={navigation} roleKey={roleKey} currentTab={currentTab} bottom={58 + Math.max(insets.bottom, 8) + 14} />
+      ) : null}
+    </View>
+  )
 }
 
 export const OwnerTabs = makeRoleTabs('OWNER')

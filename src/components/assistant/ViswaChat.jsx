@@ -1,17 +1,17 @@
 // Viswa, the CrewNBuild chat helper — port of the LIVE web assistant
-// (crewnbuild.com AssistantMount + ChatPanel). House Owners for now: a round
-// helmet bubble above the tab bar opens a full-screen chat (the web's phone
-// layout), with the amber "Need help…" invite shown once per app session.
+// (crewnbuild.com AssistantMount + ChatPanel). Every signed-in role, as on the
+// web: a round helmet bubble above the tab bar opens a full-screen chat (the
+// web's phone layout), with the amber "Need help…" invite once per app session.
 //
 // Same server calls as the web: the signed-in user's chat is saved on the
 // server (/assistant/history, cleared with "Clear chat"); a new chat starts
 // with /assistant/welcome; answers stream in from /assistant/chat; 👍/👎 is a
 // vote on the saved answer (/assistant/messages/{id}/vote).
 //
-// Answers can carry buttons with WEB paths (/owner/projects, /estimate …);
-// openPath maps each to the app screen that shows the same thing.
+// Answers can carry buttons with WEB paths (/owner/projects, /contractor/requests …);
+// viswaRoutes maps each, per role, to the app screen that shows the same thing.
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import { View, Text, Pressable, TextInput, ScrollView, Modal, KeyboardAvoidingView, Platform, Linking, Animated, Easing } from 'react-native'
+import { View, Text, Pressable, TextInput, ScrollView, Modal, KeyboardAvoidingView, Platform, Animated, Easing } from 'react-native'
 import { useSelector } from 'react-redux'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
@@ -20,9 +20,9 @@ import {
   AssistantError, assistantHistory, assistantWelcome, clearAssistantHistory, streamAssistantChat, voteAssistantMessage,
 } from '../../api/assistant'
 import { useLanguage } from '../../i18n/LanguageContext'
+import { openViswaPath, viswaCurrentPage } from './viswaRoutes'
 import { createStyles } from '../../theme/createStyles'
 
-const SUPPORT_EMAIL = 'support@crewnbuild.com'
 // The web's assistant.* strings (English only on the web too).
 const TEXT = {
   open: 'Open Viswa, the help assistant',
@@ -52,15 +52,6 @@ function chatFor(ownerId) {
   sessionChat = { ownerId, loaded: false, messages: [] }
   return sessionChat
 }
-
-// The owner tab a web path stands for (and the web path the open tab reports).
-const TAB_BY_PATH = {
-  '/owner': 'OwnerHomeTab',
-  '/owner/projects': 'OwnerProjectsTab',
-  '/owner/buy-sell': 'OwnerShopTab',
-  '/owner/profile': 'OwnerProfileTab',
-}
-const PATH_BY_TAB = Object.fromEntries(Object.entries(TAB_BY_PATH).map(([path, tab]) => [tab, path]))
 
 const isArabic = (text) => (text.match(/[؀-ۿ]/g) || []).length > (text.match(/[A-Za-z]/g) || []).length
 
@@ -138,10 +129,11 @@ function TypingDots() {
 }
 
 /**
- * The bubble + chat. `navigation` is the root stack's (the Owner tabs screen);
- * `currentTab` is the focused owner tab; `bottom` is where the bubble sits.
+ * The bubble + chat. `navigation` is the root stack's (the role's tabs screen);
+ * `roleKey` is the role's TAB_CONFIGS key and `currentTab` its focused tab, for
+ * answer buttons and current_page (viswaRoutes); `bottom` places the bubble.
  */
-export default function ViswaChat({ navigation, currentTab, bottom }) {
+export default function ViswaChat({ navigation, roleKey = 'OWNER', currentTab, bottom }) {
   const insets = useSafeAreaInsets()
   const user = useSelector((state) => state.auth.user)
   const ownerId = user?.id ? String(user.id) : ''
@@ -152,7 +144,7 @@ export default function ViswaChat({ navigation, currentTab, bottom }) {
   const [invite, setInvite] = useState(false)
   const [chat, setChatState] = useState(() => chatFor(ownerId))
   const scrollRef = useRef(null)
-  const currentPage = PATH_BY_TAB[currentTab] || '/owner'
+  const currentPage = viswaCurrentPage(roleKey, currentTab)
   const messages = chat.messages
 
   const update = useCallback((next) => {
@@ -267,14 +259,7 @@ export default function ViswaChat({ navigation, currentTab, bottom }) {
   // A web path from an answer's button -> the app screen showing the same thing.
   function openPath(path) {
     setOpen(false)
-    const clean = String(path || '').split(/[?#]/)[0].replace(/\/+$/, '') || '/owner'
-    if (clean === '/contact-us') return Linking.openURL(`mailto:${SUPPORT_EMAIL}`)
-    if (clean === '/estimate') return navigation.navigate('Estimate')
-    if (clean === '/owner/messages') return navigation.navigate('Messages')
-    if (clean === '/owner/notifications') return navigation.navigate('Notifications')
-    const project = clean.match(/^\/owner\/projects\/(\d+)(?:\/([\w-]+))?/)
-    if (project) return navigation.navigate('OwnerProject', { projectId: Number(project[1]), ...(project[2] ? { tab: project[2] } : {}) })
-    return navigation.navigate('OwnerHome', { screen: TAB_BY_PATH[clean] || 'OwnerHomeTab' })
+    openViswaPath(navigation, roleKey, path)
   }
 
   const rtl = language === 'ar'
