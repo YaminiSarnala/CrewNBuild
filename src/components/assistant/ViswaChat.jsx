@@ -11,7 +11,7 @@
 // Answers can carry buttons with WEB paths (/owner/projects, /contractor/requests …);
 // viswaRoutes maps each, per role, to the app screen that shows the same thing.
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import { View, Text, Pressable, TextInput, ScrollView, Modal, KeyboardAvoidingView, Platform, Animated, Easing } from 'react-native'
+import { View, Text, Pressable, TextInput, ScrollView, Modal, Keyboard, Platform, Animated, Easing } from 'react-native'
 import { useSelector } from 'react-redux'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
@@ -54,6 +54,23 @@ function chatFor(ownerId) {
 }
 
 const isArabic = (text) => (text.match(/[؀-ۿ]/g) || []).length > (text.match(/[A-Za-z]/g) || []).length
+
+// The keyboard's height while it is open. The chat is a Modal (its own window)
+// and the app draws edge-to-edge, so Android no longer shrinks the screen for
+// the keyboard (adjustResize does not reach it): the chat lifts itself by this.
+function useKeyboardHeight() {
+  const [height, setHeight] = useState(0)
+  useEffect(() => {
+    const show = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
+    const hide = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
+    const subs = [
+      Keyboard.addListener(show, (event) => setHeight(event?.endCoordinates?.height || 0)),
+      Keyboard.addListener(hide, () => setHeight(0)),
+    ]
+    return () => subs.forEach((sub) => sub.remove())
+  }, [])
+  return height
+}
 
 const welcomeMessage = (reply) => ({ role: 'assistant', text: reply?.message || '', buttons: [], suggestions: reply?.suggestions || [] })
 const savedMessage = (message) => ({
@@ -135,6 +152,7 @@ function TypingDots() {
  */
 export default function ViswaChat({ navigation, roleKey = 'OWNER', currentTab, bottom }) {
   const insets = useSafeAreaInsets()
+  const keyboardHeight = useKeyboardHeight()
   const user = useSelector((state) => state.auth.user)
   const ownerId = user?.id ? String(user.id) : ''
   const { language } = useLanguage()
@@ -198,7 +216,7 @@ export default function ViswaChat({ navigation, roleKey = 'OWNER', currentTab, b
 
   useEffect(() => {
     if (open) setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50)
-  }, [open, messages, busy])
+  }, [open, messages, busy, keyboardHeight])
 
   async function ask(text) {
     const question = text.trim()
@@ -284,7 +302,7 @@ export default function ViswaChat({ navigation, roleKey = 'OWNER', currentTab, b
       </Pressable>
 
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.sheet, { paddingTop: insets.top }]}>
+        <View style={[styles.sheet, { paddingTop: insets.top, paddingBottom: keyboardHeight }]}>
           <View style={styles.header}>
             <View style={styles.avatar}><Helmet size={24} stroke="#126b45" /></View>
             <View style={{ flex: 1 }}>
@@ -354,7 +372,7 @@ export default function ViswaChat({ navigation, roleKey = 'OWNER', currentTab, b
             {busy && last?.streaming && !last.text ? <TypingDots /> : null}
           </ScrollView>
 
-          <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+          <View style={[styles.composer, { paddingBottom: keyboardHeight ? 10 : Math.max(insets.bottom, 10) }]}>
             <View style={styles.inputRow}>
               <TextInput
                 value={input}
@@ -378,7 +396,7 @@ export default function ViswaChat({ navigation, roleKey = 'OWNER', currentTab, b
             </View>
             <Text style={styles.disclaimer}>{TEXT.disclaimer}</Text>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
     </>
   )
