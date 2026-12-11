@@ -29,6 +29,7 @@ import {
   PhotoCarousel, SELLER_ROLE_KEYS, STATUS_ACTIONS, STATUS_LABEL_KEYS, STATUS_TONES, codeLabel, facingLabel, galleryOf,
   listingBedrooms, readableCode,
 } from '../../components/property/propertyListingParts'
+import { PropertyDetailSkeleton } from '../../components/property/PropertySkeletons'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { useProfileGate } from '../../hooks/useProfileGate'
 import { useKeyboardHeight } from '../../hooks/useKeyboardHeight'
@@ -91,7 +92,7 @@ export default function PropertyDetailScreen({ navigation, route }) {
   useFocusEffect(useCallback(() => { load() }, [load]))
 
   if (!listing) {
-    return <View style={[styles.screen, styles.center]}><ActivityIndicator color={COLORS.brand[700]} /></View>
+    return <PropertyDetailSkeleton />
   }
 
   const own = currentUserId != null && String(listing.seller_id) === String(currentUserId)

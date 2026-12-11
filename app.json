@@ -78,7 +78,14 @@
         }
       ],
       "expo-web-browser",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "react-native-maps",
+        {
+          "androidGoogleMapsApiKey": "AIzaSyARi7eO749_h8j4FC9v1vjDo7oTpvSrRVk",
+          "iosGoogleMapsApiKey": "AIzaSyC9wc7SFG_a8_0Ajg4zHQzsubD3giRaKgA"
+        }
+      ]
     ],
     "extra": {
       "eas": {

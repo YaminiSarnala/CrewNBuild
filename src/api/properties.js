@@ -9,6 +9,25 @@ import { apiClient } from './client'
 // The seller is always taken from the authenticated token on the server, so no
 // function here sends a seller id.
 
+/**
+ * The Buy search, as the web uses it: GET /property-listings/search with the
+ * query from components/property/buySearch (array filters as repeated keys,
+ * e.g. bhk=2&bhk=3). Answers { listings, total, page, page_size, cities }.
+ */
+export async function searchPropertyListings(params = {}) {
+  const response = await apiClient.get('/property-listings/search', { params, paramsSerializer: { indexes: null } })
+  return response.data
+}
+
+/**
+ * Localities, societies and landmarks for the Buy search box (2+ letters).
+ * Answers { suggestions: [{ locality, pincode, city, label }], india_post }.
+ */
+export async function fetchPropertyLocalities(query, city = '') {
+  const response = await apiClient.get('/property-listings/localities', { params: { q: query, ...(city ? { city } : {}) } })
+  return response.data
+}
+
 /** Published listings any signed-in user may browse. Filters are the ones the backend supports. */
 export async function fetchPropertyListings(filters = {}) {
   const params = {}

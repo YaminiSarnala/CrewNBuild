@@ -314,8 +314,14 @@ export function SheetModal({
  */
 export function SelectChip({ placeholder, value = '', options, onChange, icon: Icon }) {
   const [open, setOpen] = useState(false)
+  // A long list (e.g. the Buy cities) gets a search box, as the app's SelectField does.
+  const [query, setQuery] = useState('')
+  const searchable = options.length > 12
   const chosen = options.find((option) => option.value === value)
   const active = value !== '' && value !== null && value !== undefined
+  const term = query.trim().toLowerCase()
+  const shown = term ? options.filter((option) => String(option.label).toLowerCase().includes(term)) : options
+  const close = () => { setOpen(false); setQuery('') }
   return (
     <>
       <Pressable
@@ -326,13 +332,26 @@ export function SelectChip({ placeholder, value = '', options, onChange, icon: I
         <Text style={[styles.text20, active ? styles.text7 : styles.text21]} numberOfLines={1}>{chosen && active ? chosen.label : placeholder}</Text>
         <ChevronDown size={14} color={COLORS.slate[500]} />
       </Pressable>
-      <SheetModal visible={open} title={placeholder} onClose={() => setOpen(false)}>
-        {[{ value: '', label: placeholder }, ...options].map((option) => {
+      <SheetModal visible={open} title={placeholder} onClose={close}>
+        {searchable ? (
+          <View style={styles.chipSearch}>
+            <Search size={15} color={COLORS.slate[400]} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder={placeholder}
+              placeholderTextColor={COLORS.slate[400]}
+              autoCorrect={false}
+              style={styles.chipSearchInput}
+            />
+          </View>
+        ) : null}
+        {[...(term ? [] : [{ value: '', label: placeholder }]), ...shown].map((option) => {
           const on = option.value === value || (option.value === '' && !active)
           return (
             <Pressable
               key={`${option.value}`}
-              onPress={() => { onChange(option.value); setOpen(false) }}
+              onPress={() => { onChange(option.value); close() }}
               style={styles.pressable16}
             >
               <Text style={[styles.text22, on ? styles.text23 : styles.text24]}>{option.label}</Text>
@@ -644,4 +663,6 @@ const styles = createStyles((c) => ({
   text36: { fontSize: 12, lineHeight: 16, fontWeight: '600', color: c.textSecondary },
   text37: { marginTop: 1.75, fontSize: 12, lineHeight: 16, fontWeight: '700', color: c.amberTextSoft },
   text38: { marginTop: 1.75, fontSize: 12, lineHeight: 16, color: c.textMuted },
+  chipSearch: { marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, paddingHorizontal: 12 },
+  chipSearchInput: { flex: 1, paddingVertical: 10, fontSize: 14, fontFamily: 'Inter_400Regular', color: c.text },
 }))

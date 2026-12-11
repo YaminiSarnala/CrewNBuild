@@ -18,6 +18,7 @@ import profileForm from './mobile/profileForm.js'
 import equipment from './mobile/equipment.js'
 import labour from './mobile/labour.js'
 import webSync from './mobile/webSync.js'
+import propertyWeb from './mobile/propertyWeb.js'
 
 const CORE = {
   en: {
@@ -155,7 +156,7 @@ const CORE = {
   },
 }
 
-const PARTS = [dashboard, partners, projects, billing, account, soon, house3d, photo, whatsapp, profileForm, equipment, labour, webSync]
+const PARTS = [dashboard, partners, projects, billing, account, soon, house3d, photo, whatsapp, profileForm, equipment, labour, webSync, propertyWeb]
 export const MOBILE_TRANSLATIONS = Object.fromEntries(
   Object.entries(CORE).map(([code, table]) => [code, Object.assign({}, table, ...PARTS.map((part) => part[code] || {}))]),
 )

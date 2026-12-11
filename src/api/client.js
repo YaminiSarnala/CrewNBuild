@@ -245,6 +245,25 @@ apiClient.interceptors.request.use((config) => {
 // must make a single /auth/refresh call, not one each.
 let refreshInFlight = null
 
+/**
+ * Whether a failed refresh means the session is really over: the server
+ * refused the refresh token (401 / 403). A network error, a timeout or a
+ * server error (5xx, e.g. during a deploy) is temporary: the session is kept
+ * and the next request tries again.
+ */
+export function isSessionRefused(error) {
+  const status = error?.response?.status
+  return status === 401 || status === 403 || Boolean(error?.refused)
+}
+
+// The live server rotates refresh tokens; a refresh token that was already
+// renewed is answered with REFRESH_SUPERSEDED (web callEndpoint treats it as
+// "already refreshed", not as a sign-out).
+function isSuperseded(error) {
+  const detail = error?.response?.data?.detail
+  return detail === 'REFRESH_SUPERSEDED' || detail?.code === 'REFRESH_SUPERSEDED'
+}
+
 export function refreshSession() {
   if (refreshInFlight) return refreshInFlight
   const stored = cachedAuth
@@ -289,6 +308,22 @@ export function refreshSession() {
       broadcast(refreshListeners, session)
       return session
     })
+    .catch(async (error) => {
+      if (!isSuperseded(error)) throw error
+      // Already renewed: use the newer pair if this phone saved it (another
+      // refresh finished first); otherwise this phone's token is stale for good.
+      const latest = cachedAuth?.refreshToken && cachedAuth.refreshToken !== stored.refreshToken
+        ? cachedAuth
+        : await readStoredAuth()
+      if (latest?.accessToken && latest.refreshToken && latest.refreshToken !== stored.refreshToken) {
+        broadcast(refreshListeners, latest)
+        return latest
+      }
+      const refused = new Error('refresh token already used')
+      refused.refused = true
+      refused.response = error.response
+      throw refused
+    })
     .finally(() => {
       refreshInFlight = null
     })
@@ -323,8 +358,9 @@ apiClient.interceptors.response.use(
     const path = String(request?.url || '')
     const exempt = NO_REFRESH_PATHS.some((p) => path.includes(p))
 
-    // The access token expired: refresh once and replay; sign out only if the
-    // refresh itself is refused.
+    // The access token expired: refresh once and replay. Sign out only when the
+    // server refuses the refresh (401 / 403); on no network, a timeout or a 5xx
+    // keep the session, fail just this request, and let the next one retry.
     if (status === 401 && request && !request._retriedAfterRefresh && !exempt) {
       request._retriedAfterRefresh = true
       try {
@@ -332,7 +368,7 @@ apiClient.interceptors.response.use(
         request.headers = { ...request.headers, ...sessionHeaders(session.accessToken, request.method) }
                 return apiClient(request)
       } catch (refreshError) {
-        if (!refreshError?.superseded) await endSession()
+        if (!refreshError?.superseded && isSessionRefused(refreshError)) await endSession()
         return Promise.reject(error)
       }
     }

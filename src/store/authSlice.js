@@ -11,12 +11,12 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import { appUser } from '../utils/roles'
 import { loginUser, signupUser, completeUserProfile } from '../api/auth'
 import { loginWithPhoneCode } from '../api/phoneVerification'
-import { apiErrorMessage, clearStoredAuth, readStoredAuth, refreshSession, writeStoredAuth } from '../api/client'
+import { apiErrorMessage, clearStoredAuth, isSessionRefused, readStoredAuth, refreshSession, writeStoredAuth } from '../api/client'
 
 // Reads the stored session, then confirms it with the server the way the web's
 // verifyStoredSession does: the stored user is only a claim until /auth/refresh
-// answers. A refused session is dropped; an unreachable server keeps the stored
-// one so the app still opens offline.
+// answers. A refused session (401 / 403) is dropped; an unreachable or failing
+// server keeps the stored one so the app still opens offline or mid-deploy.
 export const restoreSession = createAsyncThunk('auth/restoreSession', async () => {
   const stored = await readStoredAuth()
   if (!stored?.refreshToken) {
@@ -26,7 +26,10 @@ export const restoreSession = createAsyncThunk('auth/restoreSession', async () =
   try {
     return await refreshSession()
   } catch (error) {
-    if (error?.response) {
+    // Only a refused refresh (401 / 403) ends the session. No network, a
+    // timeout or a server error (5xx, e.g. a deploy) keeps the saved one; the
+    // first request after that refreshes again.
+    if (isSessionRefused(error)) {
       await clearStoredAuth()
       return null
     }

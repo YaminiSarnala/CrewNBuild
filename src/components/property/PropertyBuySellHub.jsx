@@ -3,8 +3,8 @@
 // and the Builder: the same published feed, the same listings table, the same
 // endpoints (api/properties). The caller only picks which tab opens first.
 //
-//   Buy   search (as you type) + type / city / BHK filters and listing cards
-//         with a swipeable photo carousel.
+//   Buy   BuyBrowse: the web's search (city, localities, every filter, sort,
+//         pages) in the phone's own layout; cards with a photo carousel.
 //   Sell  the signed-in seller's own listings. Add Property opens the form.
 // Tapping a card (or View Details) opens the listing full screen
 // (PropertyDetailScreen): there a buyer sends an enquiry with an optional offer,
@@ -14,19 +14,21 @@
 // Seller contact is shown only when the server says so (can_view_contact).
 // Every photo is loaded with the sign-in header (imageSource): /files/ answers
 // "Authentication required" otherwise.
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
+import { useCallback, useState } from 'react'
+import { Pressable, Text, View } from 'react-native'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import {
   Bath, BedDouble, Camera, Compass, Eye, Layers, MapPin, Maximize2, Plus, Search, SlidersHorizontal, Sofa, Store,
 } from 'lucide-react-native'
-import { fetchMyPropertyListings, fetchPropertyListings } from '../../api/properties'
-import { ActionButton, SearchBox, SegmentTabs, SelectChip } from '../builder/BuilderUi'
+import { fetchMyPropertyListings } from '../../api/properties'
+import { ActionButton, SegmentTabs } from '../builder/BuilderUi'
 import {
   PhotoCarousel, STATUS_LABEL_KEYS, STATUS_TONES, areaLabel, bhkLabel, codeLabel, facingLabel, galleryOf, readableCode,
 } from './propertyListingParts'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { formatMoney } from '../../utils/countryConfig'
+import BuyBrowse from './BuyBrowse'
+import { ListingCardsSkeleton } from './PropertySkeletons'
 import { COLORS } from '../../theme/tokens'
 import { createStyles } from '../../theme/createStyles'
 
@@ -117,41 +119,6 @@ export default function PropertyBuySellHub({
   const tab = controlledTab || ownTab
   const setTab = (next) => { setOwnTab(next); onTabChange?.(next) }
 
-  // --- Buy
-  const [feed, setFeed] = useState({ listings: [], property_types: [], cities: [] })
-  const [loadingFeed, setLoadingFeed] = useState(true)
-  const [searchInput, setSearchInput] = useState('')
-  const [filters, setFilters] = useState({ search: '', propertyType: '', city: '', bedrooms: '' })
-
-  // Search as you type: once typing pauses, not on every keystroke.
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const search = searchInput.trim()
-      setFilters((current) => (current.search === search ? current : { ...current, search }))
-    }, 400)
-    return () => clearTimeout(timer)
-  }, [searchInput])
-
-  // Only the newest search may fill the list.
-  const feedRequest = useRef(0)
-  const loadFeed = useCallback(async () => {
-    const id = ++feedRequest.current
-    setLoadingFeed(true)
-    try {
-      const data = await fetchPropertyListings(filters)
-      if (id !== feedRequest.current) return
-      setFeed({
-        listings: listOf(data),
-        property_types: Array.isArray(data?.property_types) ? data.property_types : [],
-        cities: Array.isArray(data?.cities) ? data.cities : [],
-      })
-    } catch {
-      if (id === feedRequest.current) setFeed({ listings: [], property_types: [], cities: [] })
-    } finally {
-      if (id === feedRequest.current) setLoadingFeed(false)
-    }
-  }, [filters])
-
   // --- Sell
   const [myListings, setMyListings] = useState([])
   const [loadingMine, setLoadingMine] = useState(true)
@@ -169,10 +136,10 @@ export default function PropertyBuySellHub({
 
   // Load the open tab, and again whenever this screen comes back into view (a
   // listing may have been edited, moved on or deleted on its own screen).
+  // (Buy loads and reloads itself: BuyBrowse.)
   useFocusEffect(useCallback(() => {
-    if (tab === 'buy') loadFeed()
-    else loadMine()
-  }, [tab, loadFeed, loadMine]))
+    if (tab === 'sell') loadMine()
+  }, [tab, loadMine]))
 
   // The listing opens full screen (PropertyDetailScreen).
   const openDetail = (listing) => {
@@ -182,7 +149,7 @@ export default function PropertyBuySellHub({
   // Add property opens the form full screen (PropertyFormScreen).
   const addProperty = () => navigation.navigate('PropertyForm', { projects, defaultCountry })
 
-  const bhkOptions = [1, 2, 3, 4, 5].map((count) => ({ value: String(count), label: t('ui.owner.bhkPlus', { count }) }))
+  const typeLabel = (type) => codeLabel(t, 'property.type', type, td) || t('property.property')
 
   return (
     <View>
@@ -199,36 +166,10 @@ export default function PropertyBuySellHub({
       ) : null}
 
       {tab === 'buy' ? (
-        <View>
-          <SearchBox value={searchInput} onChangeText={setSearchInput} placeholder={t('property.searchPh')} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-            <SelectChip
-              placeholder={t('property.filter.allTypes')}
-              value={filters.propertyType}
-              options={feed.property_types.map((type) => ({ value: type, label: codeLabel(t, 'property.type', type, td) }))}
-              onChange={(value) => setFilters((current) => ({ ...current, propertyType: value }))}
-            />
-            <SelectChip
-              placeholder={t('property.filter.allCities')}
-              value={filters.city}
-              options={feed.cities.map((city) => ({ value: city, label: td(city) }))}
-              onChange={(value) => setFilters((current) => ({ ...current, city: value }))}
-            />
-            <SelectChip
-              placeholder={t('property.filter.anyBhk')}
-              value={filters.bedrooms}
-              options={bhkOptions}
-              onChange={(value) => setFilters((current) => ({ ...current, bedrooms: value }))}
-            />
-          </ScrollView>
-          {loadingFeed ? (
-            <View style={styles.loading}><ActivityIndicator color={COLORS.brand[700]} /></View>
-          ) : feed.listings.length ? (
-            feed.listings.map((listing) => <ListingCard key={listing.id} listing={listing} browse onOpen={() => openDetail(listing)} />)
-          ) : (
-            <Empty Icon={Search} title={t('property.empty.noneTitle')} message={t('property.empty.noneMessage')} />
-          )}
-        </View>
+        <BuyBrowse
+          typeLabel={typeLabel}
+          renderCard={(listing) => <ListingCard listing={listing} browse onOpen={() => openDetail(listing)} />}
+        />
       ) : (
         <View>
           <ActionButton
@@ -237,8 +178,8 @@ export default function PropertyBuySellHub({
             onPress={addProperty}
             style={{ marginBottom: 12 }}
           />
-          {loadingMine ? (
-            <View style={styles.loading}><ActivityIndicator color={COLORS.brand[700]} /></View>
+          {loadingMine && !myListings.length ? (
+            <ListingCardsSkeleton count={2} manage />
           ) : myListings.length ? (
             myListings.map((listing) => <ListingCard key={listing.id} listing={listing} onOpen={() => openDetail(listing)} />)
           ) : (
@@ -263,8 +204,6 @@ function Empty({ Icon, title, message }) {
 
 const styles = createStyles((c) => ({
   tabRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
-  filters: { gap: 8, paddingVertical: 10 },
-  loading: { paddingVertical: 40, alignItems: 'center' },
 
   card: { marginBottom: 14, overflow: 'hidden', borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
   cardTagsLeft: { position: 'absolute', left: 12, top: 12, gap: 6, alignItems: 'flex-start' },

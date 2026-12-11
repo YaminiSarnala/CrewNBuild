@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
 import {
-  Building2, Camera, Check, Home, ImagePlus, IndianRupee, MapPin, Pencil, Plus, Ruler, Trash2, Video, X,
+  Building2, Camera, Home, ImagePlus, IndianRupee, MapPin, Pencil, Plus, Trash2, Video, X,
 } from 'lucide-react-native'
 import { Panel, PanelState, useAsyncData } from '../DashboardShell'
 import {
@@ -27,6 +27,11 @@ import { apiErrorText, asList, money } from '../../utils/builderHelpers'
 import { ActionButton, Badge, LabeledInput, SheetModal } from './BuilderUi'
 import { toast } from '../Toast'
 import PhotoSourceSheet, { pickPhotos } from '../PhotoSourceSheet'
+import ListingExtraFields, { FormSection, OptionChips } from '../property/ListingExtraFields'
+import LocationPicker, { listingPin } from '../property/LocationPicker'
+import {
+  SQFT, convertAreas, extraFormValues, fieldsFor, listingPayload, unitFloorValid,
+} from '../property/listingFields'
 import { COLORS } from '../../theme/tokens'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { createStyles } from '../../theme/createStyles'
@@ -34,8 +39,6 @@ import { createStyles } from '../../theme/createStyles'
 // [stored code, label key] -- the code is what is saved; only the label is translated.
 const PROPERTY_TYPES = ['HOUSE', 'INDEPENDENT_HOUSE', 'VILLA', 'APARTMENT', 'PLOT', 'COMMERCIAL'].map((code) => [code, `property.type.${code}`])
 const LISTING_TYPES = [['SALE', 'property.listing.SALE'], ['RENT', 'property.listing.RENT']]
-const FURNISHING = [['', 'dash.common.notSet'], ['UNFURNISHED', 'property.furnishing.UNFURNISHED'], ['SEMI_FURNISHED', 'property.furnishing.SEMI_FURNISHED'], ['FULLY_FURNISHED', 'property.furnishing.FULLY_FURNISHED']]
-const FACING = [['', 'dash.common.notSet'], ['EAST', 'ui.owner.facingEast'], ['WEST', 'ui.owner.facingWest'], ['NORTH', 'ui.owner.facingNorth'], ['SOUTH', 'ui.owner.facingSouth'], ['NORTH_EAST', 'ui.owner.facingNorthEast'], ['NORTH_WEST', 'ui.owner.facingNorthWest'], ['SOUTH_EAST', 'ui.owner.facingSouthEast'], ['SOUTH_WEST', 'ui.owner.facingSouthWest']]
 // Same keys as web StatusPill's STATUS_KEYS for the listing lifecycle.
 const STATUS_LABEL_KEYS = { DRAFT: 'ui.shared.statusDraft', LISTED: 'ui.shared.statusListed', UNDER_OFFER: 'ui.shared.statusUnderOffer', SOLD: 'ui.shared.statusSold', WITHDRAWN: 'ui.shared.statusWithdrawn' }
 
@@ -49,7 +52,6 @@ const STATUS_ACTIONS = {
 }
 
 const asText = (value) => (value === null || value === undefined ? '' : String(value))
-const numberOrZero = (value) => (value === '' || value === null || value === undefined ? 0 : Number(value))
 const uploadedUrl = (uploaded) => uploaded?.url || uploaded?.file_url || uploaded?.path || ''
 
 function blankListing(country) {
@@ -58,11 +60,13 @@ function blankListing(country) {
     country: country || 'India', state: '', city: '', price: '', is_negotiable: false, carpet_area: '',
     built_up_area: '', land_area: '', bedrooms: '', bathrooms: '', floors: '1', furnishing: '', age_years: '',
     facing: '', floor_type: '', source_project_id: '',
+    ...extraFormValues({}),
   }
 }
 
+// Areas are stored in sq ft and shown in the listing's own unit (web eo + C).
 function listingToForm(listing) {
-  return {
+  const values = {
     title: listing.title || '', description: listing.description || '', property_type: listing.property_type || 'HOUSE',
     listing_type: listing.listing_type || 'SALE', address: listing.address || '', pincode: listing.pincode || '',
     country: listing.country || 'India', state: listing.state || '', city: listing.city || '', price: asText(listing.price),
@@ -70,7 +74,9 @@ function listingToForm(listing) {
     land_area: asText(listing.land_area), bedrooms: asText(listing.bedrooms), bathrooms: asText(listing.bathrooms),
     floors: asText(listing.floors) || '1', furnishing: listing.furnishing || '', age_years: asText(listing.age_years),
     facing: listing.facing || '', floor_type: listing.floor_type || '', source_project_id: asText(listing.source_project_id),
+    ...extraFormValues(listing),
   }
+  return convertAreas(values, SQFT, values.area_unit)
 }
 
 // "2 Bath · 1 Photo" — singular for one photo (web PropertyCard).
@@ -101,6 +107,9 @@ export function ListingForm({ listing, projects, defaultCountry, onSaved, onCanc
   // One optional walkthrough video (web PropertyForm), through the same upload.
   const [videoUrl, setVideoUrl] = useState(listing?.video_url || '')
   const [uploading, setUploading] = useState(false)
+  // The map pin (web): sent only once changed, so an edit never wipes it by accident.
+  const [pin, setPin] = useState(() => listingPin(listing))
+  const [pinTouched, setPinTouched] = useState(false)
   const [saving, setSaving] = useState('')
   // Messages under each required field that is missing.
   const [errors, setErrors] = useState({})
@@ -110,6 +119,9 @@ export function ListingForm({ listing, projects, defaultCountry, onSaved, onCanc
     setErrors((current) => (current[field] ? { ...current, [field]: '' } : current))
   }
   const numeric = (field) => (value) => update(field, value.replace(/[^\d.]/g, ''))
+  // The fields this type has (web ot); only these are shown and saved.
+  const fields = fieldsFor(details.property_type, details)
+  const changeUnit = (unit) => setDetails((current) => ({ ...convertAreas(current, current.area_unit, unit), area_unit: unit }))
 
   // The web's pincode -> area lookup: a resolved pincode replaces city and
   // state, and fills the address only while it is empty. An edit looks up only
@@ -190,6 +202,7 @@ export function ListingForm({ listing, projects, defaultCountry, onSaved, onCanc
     // Required on the web form too.
     if (!details.description.trim()) found.description = t('property.form.descriptionPh')
     if (!(Number(details.price) > 0)) found.price = t('mobile.account.property.enterPrice')
+    if (fields.has('unit_floor') && !unitFloorValid(details.unit_floor, details.total_floors, details.basement_levels)) found.unit_floor = t('property.form.unitFloorInvalid')
     if (Object.keys(found).length) {
       setErrors(found)
       const messages = [...new Set(Object.values(found))]
@@ -200,32 +213,12 @@ export function ListingForm({ listing, projects, defaultCountry, onSaved, onCanc
     setSaving(publish ? 'publish' : 'save')
     toast.hide()
     // Exactly the fields the backend schema declares (web PropertyForm).
-    const payload = {
-      title: details.title.trim(),
-      description: details.description.trim(),
-      property_type: details.property_type,
-      listing_type: details.listing_type,
-      address: details.address.trim(),
-      pincode: details.pincode.trim(),
-      country: details.country || defaultCountry || 'India',
-      state: details.state.trim() || null,
-      city: details.city.trim() || null,
-      price: numberOrZero(details.price),
-      is_negotiable: Boolean(details.is_negotiable),
-      carpet_area: numberOrZero(details.carpet_area),
-      built_up_area: numberOrZero(details.built_up_area),
-      land_area: details.property_type === 'APARTMENT' ? 0 : numberOrZero(details.land_area),
-      bedrooms: details.property_type === 'PLOT' ? 0 : numberOrZero(details.bedrooms),
-      bathrooms: numberOrZero(details.bathrooms),
-      floors: numberOrZero(details.floors) || 1,
-      floor_type: details.floor_type || null,
-      furnishing: details.furnishing || null,
-      age_years: numberOrZero(details.age_years),
-      facing: details.facing || null,
-      cover_image_url: coverImageUrl || null,
-      video_url: videoUrl || null,
-      source_project_id: details.source_project_id || null,
-        }
+    const payload = listingPayload(details, { defaultCountry, coverImageUrl, videoUrl })
+    if (pinTouched) {
+      payload.latitude = pin ? pin.latitude : null
+      payload.longitude = pin ? pin.longitude : null
+      payload.location_source = pin ? pin.source : null
+    }
     try {
       await onSaved(payload, galleryUrls, { publish })
     } catch (error) {
@@ -321,6 +314,11 @@ export function ListingForm({ listing, projects, defaultCountry, onSaved, onCanc
             <View style={styles.col}><LabeledInput label={t('property.form.cityPh')} value={details.city} onChangeText={(value) => update('city', value)} /></View>
             <View style={styles.col}><LabeledInput label={t('property.form.statePh')} value={details.state} onChangeText={(value) => update('state', value)} /></View>
           </View>
+          <LocationPicker
+            value={pin}
+            onChange={(next) => { setPin(next); setPinTouched(true) }}
+            near={[details.address, details.city, details.state, details.pincode].filter(Boolean).join(', ')}
+          />
         </FormSection>
 
         <FormSection Icon={IndianRupee} title={t('mobile.propertyForm.price')}>
@@ -331,29 +329,7 @@ export function ListingForm({ listing, projects, defaultCountry, onSaved, onCanc
           </View>
         </FormSection>
 
-        <FormSection Icon={Ruler} title={t('mobile.propertyForm.details')}>
-          <View style={styles.twoCol}>
-            <View style={styles.col}><LabeledInput label={t('property.form.carpetPh')} value={details.carpet_area} onChangeText={numeric('carpet_area')} keyboardType="numeric" /></View>
-            <View style={styles.col}><LabeledInput label={t('property.form.builtUpPh')} value={details.built_up_area} onChangeText={numeric('built_up_area')} keyboardType="numeric" /></View>
-          </View>
-          <View style={styles.twoCol}>
-            {details.property_type !== 'APARTMENT' ? (
-              <View style={styles.col}><LabeledInput label={t('property.form.landPh')} value={details.land_area} onChangeText={numeric('land_area')} keyboardType="numeric" /></View>
-            ) : null}
-            {details.property_type !== 'PLOT' ? (
-              <View style={styles.col}><LabeledInput label={t('property.bedrooms')} value={details.bedrooms} onChangeText={numeric('bedrooms')} keyboardType="number-pad" /></View>
-            ) : null}
-          </View>
-          <View style={styles.twoCol}>
-            <View style={styles.col}><LabeledInput label={t('property.bathrooms')} value={details.bathrooms} onChangeText={numeric('bathrooms')} keyboardType="number-pad" /></View>
-            <View style={styles.col}><LabeledInput label={t('property.floors')} value={details.floors} onChangeText={numeric('floors')} keyboardType="number-pad" /></View>
-          </View>
-          <LabeledInput label={t('property.age')} value={details.age_years} onChangeText={numeric('age_years')} keyboardType="number-pad" />
-          <Text style={styles.label}>{t('property.furnishing')}</Text>
-          <OptionChips options={FURNISHING.map(([id, key]) => ({ id, label: t(key) }))} value={details.furnishing} onChange={(value) => update('furnishing', value)} />
-          <Text style={styles.label}>{t('property.facing')}</Text>
-          <OptionChips options={FACING.map(([id, key]) => ({ id, label: t(key) }))} value={details.facing} onChange={(value) => update('facing', value)} />
-        </FormSection>
+        <ListingExtraFields details={details} fields={fields} update={update} numeric={numeric} changeUnit={changeUnit} />
 
         {projects.length ? (
           <FormSection Icon={Building2} title={t('mobile.propertyForm.project')}>
@@ -393,42 +369,6 @@ export function ListingForm({ listing, projects, defaultCountry, onSaved, onCanc
           ) : null}
         </View>
       ) : null}
-    </View>
-  )
-}
-
-/** A titled card that groups related fields. */
-function FormSection({ Icon, title, children }) {
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionHead}>
-        <View style={styles.sectionIcon}><Icon size={16} color={COLORS.brand[700]} /></View>
-        <Text style={styles.sectionTitle}>{title}</Text>
-      </View>
-      {children}
-    </View>
-  )
-}
-
-/** One choice out of a few, as chips that wrap onto more lines. */
-function OptionChips({ options, value, onChange }) {
-  return (
-    <View style={styles.chips}>
-      {options.map((option) => {
-        const active = option.id === value
-        return (
-          <Pressable
-            key={option.id || 'none'}
-            onPress={() => onChange(option.id)}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: active }}
-            style={[styles.chip, active ? styles.chipOn : null]}
-          >
-            {active ? <Check size={13} color="#ffffff" strokeWidth={3} /> : null}
-            <Text style={[styles.chipText, active ? styles.chipTextOn : null]} numberOfLines={1}>{option.label}</Text>
-          </Pressable>
-        )
-      })}
     </View>
   )
 }
@@ -622,10 +562,6 @@ const styles = createStyles((c) => ({
   // ListingForm (full-screen Add / Edit property)
   formScreen: { flex: 1 },
   formContent: { padding: 16, gap: 14 },
-  section: { borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, padding: 16 },
-  sectionHead: { marginBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  sectionIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.brandSoft },
-  sectionTitle: { fontSize: 15.5, fontFamily: 'Manrope_800ExtraBold', color: c.text },
   label: { marginTop: 4, marginBottom: 8, fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.textSecondary },
   note: { fontSize: 11.5, lineHeight: 16, fontFamily: 'Inter_400Regular', color: c.textFaint },
   fill: { width: '100%', height: '100%' },
@@ -652,11 +588,6 @@ const styles = createStyles((c) => ({
   link: { fontSize: 13, fontFamily: 'Inter_700Bold', color: COLORS.brand[700] },
   linkDanger: { fontSize: 13, fontFamily: 'Inter_700Bold', color: '#e11d48' },
 
-  chips: { marginBottom: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, paddingHorizontal: 14, paddingVertical: 8 },
-  chipOn: { borderColor: '#1a5038', backgroundColor: '#1a5038' },
-  chipText: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text },
-  chipTextOn: { color: '#ffffff' },
 
   twoCol: { flexDirection: 'row', gap: 10 },
   col: { flex: 1, minWidth: 0 },
