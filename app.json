@@ -2,7 +2,7 @@
   "expo": {
     "name": "Crew&Build",
     "slug": "octabuild",
-    "version": "1.0.1",
+    "version": "1.0.3",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -34,7 +34,9 @@
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": true
         },
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "AppStoreID": "6832443486",
+        "AppStoreCountry": "in"
       }
     },
     "android": {

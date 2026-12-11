@@ -315,7 +315,8 @@ const SIGNUP_READABLE = new Set([400, 404, 409, 410, 422, 429])
  * one-time token that sign-up must present with the same number; editing the
  * number drops it, so only the number that received the code can be submitted.
  */
-export function PhoneVerification({ phone, onPhoneChange, onVerifiedChange, label }) {
+// `hideNumber`: leave the number out beside the code label (Sign up).
+export function PhoneVerification({ phone, onPhoneChange, onVerifiedChange, label, hideNumber = false }) {
   const { t, translateMessage } = useLanguage()
   const [stage, setStage] = useState('enter')
   const [code, setCode] = useState(emptyCode)
@@ -396,7 +397,7 @@ export function PhoneVerification({ phone, onPhoneChange, onVerifiedChange, labe
             invalid={Boolean(problem)}
             disabled={busy}
             label={t('signup.phone.otpLabel')}
-            note={`+91 ${phone}`}
+            note={hideNumber ? '' : `+91 ${phone}`}
           />
           {/* Sent, not delivered: the provider accepting a message is all we know. */}
           <Text style={styles.hint}>{t('signup.phone.sent')}</Text>

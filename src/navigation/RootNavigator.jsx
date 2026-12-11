@@ -62,6 +62,9 @@ import DeleteAccountScreen from '../screens/shared/DeleteAccountScreen'
 import BookTechnicianScreen from '../screens/shared/BookTechnicianScreen'
 import CreateProjectScreen from '../screens/owner/CreateProjectScreen'
 import OwnerProjectScreen from '../screens/owner/OwnerProjectScreen'
+import PropertyDetailScreen from '../screens/shared/PropertyDetailScreen'
+import PropertyFormScreen from '../screens/shared/PropertyFormScreen'
+import StoreUpdatePrompt from '../components/StoreUpdatePrompt'
 import BuilderProfileScreen from '../screens/owner/BuilderProfileScreen'
 import { NotificationsProvider } from '../notifications/NotificationsContext'
 import { ComingSoonProvider, ComingSoonRoleScreen } from '../components/ComingSoon'
@@ -191,6 +194,8 @@ export default function RootNavigator() {
             )}
             <Stack.Screen name="CreateProject" component={CreateProjectScreen} />
             <Stack.Screen name="OwnerProject" component={OwnerProjectScreen} />
+            <Stack.Screen name="PropertyDetail" component={PropertyDetailScreen} />
+            <Stack.Screen name="PropertyForm" component={PropertyFormScreen} />
             <Stack.Screen name="BuilderProfile" component={BuilderProfileScreen} />
             <Stack.Screen name="Notifications" component={NotificationsScreen} />
             <Stack.Screen name="Legal" component={LegalScreen} />
@@ -214,6 +219,8 @@ export default function RootNavigator() {
         )}
       </Stack.Navigator>
     </NavigationContainer>
+    {/* "Update available" when the Play Store / App Store has a newer version. */}
+    <StoreUpdatePrompt />
     </ComingSoonProvider>
     </LabourProvider>
     </EquipmentProvider>

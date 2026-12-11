@@ -5,12 +5,12 @@
 import { createContext, useCallback, useContext, useState } from 'react'
 import { View, Text, Pressable, Modal } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useDispatch, useSelector } from 'react-redux'
+import { useSelector } from 'react-redux'
 import { Image } from 'expo-image'
 import { Rocket, Clock, LogOut } from 'lucide-react-native'
 import { useLanguage } from '../i18n/LanguageContext'
 import { SOON_COPY } from '../config/modules'
-import { logoutUser } from '../store/authSlice'
+import { useLogoutConfirm } from './LogoutConfirm'
 import { COLORS } from '../theme/tokens'
 import { createStyles } from '../theme/createStyles'
 
@@ -105,11 +105,11 @@ export function ComingSoonPanel({ feature, style }) {
 /** Full screen for a signed-in role whose module is not live. */
 export function ComingSoonRoleScreen() {
   const insets = useSafeAreaInsets()
-  const dispatch = useDispatch()
   const user = useSelector((state) => state.auth.user)
   const role = String(user?.role || '').toUpperCase()
   const { title, body, t } = useCopy(role)
-  const [leaving, setLeaving] = useState(false)
+  // Log out asks first, in the app's own popup.
+  const { askLogout, logoutModal } = useLogoutConfirm()
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}>
       <Image source={require('../../assets/icon.png')} style={{ width: 60, height: 60 }} contentFit="contain" />
@@ -125,15 +125,11 @@ export function ComingSoonRoleScreen() {
         <Text style={styles.body}>{body}</Text>
         <Text style={styles.note}>{t('soon.roleNote')}</Text>
       </View>
-      <Pressable
-        onPress={() => { setLeaving(true); dispatch(logoutUser()) }}
-        disabled={leaving}
-        accessibilityRole="button"
-        style={[styles.logout, leaving && { opacity: 0.6 }]}
-      >
+      <Pressable onPress={askLogout} accessibilityRole="button" style={styles.logout}>
         <LogOut size={16} color={COLORS.rose?.[600] || '#e11d48'} />
         <Text style={styles.logoutText}>{t('soon.logout')}</Text>
       </Pressable>
+      {logoutModal}
     </View>
   )
 }

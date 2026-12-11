@@ -11,7 +11,8 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ArrowRight, BrickWall, HardHat, Store, Tractor, CheckCircle2 } from 'lucide-react-native'
 import { fetchSessionUser, saveSupplierCategory } from '../../api/auth'
-import { logoutUser, mergeUser } from '../../store/authSlice'
+import { mergeUser } from '../../store/authSlice'
+import { useLogoutConfirm } from '../../components/LogoutConfirm'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { toast } from '../../components/Toast'
 import { optionLabel, SUPPLIER_TYPE_KEYS } from '../../i18n/optionKeys'
@@ -28,6 +29,7 @@ const CATEGORY_ICONS = {
 
 export default function SupplierCategoryScreen() {
   const dispatch = useDispatch()
+  const { askLogout, logoutModal } = useLogoutConfirm()
   const insets = useSafeAreaInsets()
   const { t } = useLanguage()
   const user = useSelector((state) => state.auth.user)
@@ -124,9 +126,10 @@ export default function SupplierCategoryScreen() {
           />
         </View>
         <View style={{ marginTop: 10 }}>
-          <GhostButton label={t('ui.logout')} onPress={() => dispatch(logoutUser())} disabled={saving} full />
+          <GhostButton label={t('ui.logout')} onPress={askLogout} disabled={saving} full />
         </View>
       </ScrollView>
+      {logoutModal}
     </View>
   )
 }

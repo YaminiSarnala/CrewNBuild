@@ -6,10 +6,13 @@
 // from the token on the server. Photos go through POST /files/upload.
 // Strings use the web property.* keys; mobile-only ones are mobile.account.*.
 import { useCallback, useState } from 'react'
-import { View, Text, Pressable, Alert, Switch } from 'react-native'
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Image } from 'expo-image'
 import * as ImagePicker from 'expo-image-picker'
-import { Plus, Pencil, Trash2, ImagePlus, Video } from 'lucide-react-native'
+import {
+  Building2, Camera, Check, Home, ImagePlus, IndianRupee, MapPin, Pencil, Plus, Ruler, Trash2, Video, X,
+} from 'lucide-react-native'
 import { Panel, PanelState, useAsyncData } from '../DashboardShell'
 import {
   createPropertyListing, deletePropertyListing, fetchMyPropertyListings, fetchPropertyListing, updatePropertyListing,
@@ -19,9 +22,11 @@ import { uploadLocalFile } from '../../api/upload'
 import { imageSource } from '../../api/client'
 import { PincodeAreaHint } from '../form'
 import { usePincodeAreaLookup } from '../../hooks/usePincodeAreaLookup'
+import { useKeyboardHeight } from '../../hooks/useKeyboardHeight'
 import { apiErrorText, asList, money } from '../../utils/builderHelpers'
-import { ActionButton, Badge, LabeledInput, SegmentTabs, SheetModal } from './BuilderUi'
+import { ActionButton, Badge, LabeledInput, SheetModal } from './BuilderUi'
 import { toast } from '../Toast'
+import PhotoSourceSheet, { pickPhotos } from '../PhotoSourceSheet'
 import { COLORS } from '../../theme/tokens'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { createStyles } from '../../theme/createStyles'
@@ -149,8 +154,20 @@ export function ListingForm({ listing, projects, defaultCountry, onSaved, onCanc
     }
   }
 
-  async function addPhotos(cover) {
-    const assets = await pickImages(!cover, t)
+  // Upload asks first: take a photo, or pick from the gallery (several at once
+  // for the gallery; one for the cover).
+  const [photoTarget, setPhotoTarget] = useState(null) // 'cover' | 'gallery' | null
+  const addPhotos = (cover) => setPhotoTarget(cover ? 'cover' : 'gallery')
+  const onPhotoSource = (source) => {
+    const cover = photoTarget === 'cover'
+    setPhotoTarget(null)
+    // Open the camera / gallery once the sheet has slid away (Android can drop
+    // a picker launched while a modal is still closing).
+    setTimeout(() => uploadPhotos(cover, source), 350)
+  }
+
+  async function uploadPhotos(cover, source) {
+    const assets = await pickPhotos(source, { multiple: !cover, t })
     if (!assets.length) return
     setUploading(true)
     try {
@@ -218,79 +235,200 @@ export function ListingForm({ listing, projects, defaultCountry, onSaved, onCanc
     }
   }
 
+  const keyboardHeight = useKeyboardHeight()
+  const insets = useSafeAreaInsets()
+  // Android reports the keyboard without the navigation bar; the screen is drawn
+  // edge-to-edge behind it (see PropertyDetailScreen).
+  const keyboardLift = keyboardHeight ? keyboardHeight + (Platform.OS === 'android' ? insets.bottom : 0) : 0
+  const busy = Boolean(saving) || uploading
+
   return (
-    <View>
-      <LabeledInput label={`${t('property.form.titlePh')} *`} value={details.title} onChangeText={(value) => update('title', value)} error={errors.title} />
-      <Text style={styles.text}>{t('property.type')}</Text>
-      <SegmentTabs dense tabs={PROPERTY_TYPES.map(([id, key]) => ({ id, label: t(key) }))} active={details.property_type} onChange={(value) => update('property_type', value)} />
-      <Text style={styles.text2}>{t('mobile.account.property.listingFor')}</Text>
-      <SegmentTabs dense tabs={LISTING_TYPES.map(([id, key]) => ({ id, label: t(key) }))} active={details.listing_type} onChange={(value) => update('listing_type', value)} />
-      <View style={styles.view}>
-        <LabeledInput label={`${t('dash.common.description')} *`} value={details.description} onChangeText={(value) => update('description', value)} placeholder={t('property.form.descriptionPh')} multiline error={errors.description} />
-        <LabeledInput label={`${t('property.form.addressPh')} *`} value={details.address} onChangeText={(value) => update('address', value)} error={errors.address} />
-        <LabeledInput label={`${t('dash.common.pincode')} *`} value={details.pincode} onChangeText={(value) => update('pincode', value.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} error={errors.pincode} />
-        {!errors.pincode ? <PincodeAreaHint lookupState={pincodeLookup} selectedBranch={branch} onSelectBranch={selectBranch} /> : null}
-        <LabeledInput label={t('property.form.cityPh')} value={details.city} onChangeText={(value) => update('city', value)} />
-        <LabeledInput label={t('property.form.statePh')} value={details.state} onChangeText={(value) => update('state', value)} />
-        <LabeledInput label={`${t('property.price')} *`} value={details.price} onChangeText={numeric('price')} keyboardType="numeric" hint={Number(details.price) > 0 ? money(details.price, details.country) : ''} error={errors.price} />
-      </View>
-      <View style={styles.view2}>
-        <Text style={styles.text3}>{t('property.negotiable')}</Text>
-        <Switch value={details.is_negotiable} onValueChange={(value) => update('is_negotiable', value)} trackColor={{ true: COLORS.brand[500] }} />
-      </View>
-      <LabeledInput label={t('property.form.carpetPh')} value={details.carpet_area} onChangeText={numeric('carpet_area')} keyboardType="numeric" />
-      <LabeledInput label={t('property.form.builtUpPh')} value={details.built_up_area} onChangeText={numeric('built_up_area')} keyboardType="numeric" />
-      {details.property_type !== 'APARTMENT' ? <LabeledInput label={t('property.form.landPh')} value={details.land_area} onChangeText={numeric('land_area')} keyboardType="numeric" /> : null}
-      {details.property_type !== 'PLOT' ? <LabeledInput label={t('property.bedrooms')} value={details.bedrooms} onChangeText={numeric('bedrooms')} keyboardType="number-pad" /> : null}
-      <LabeledInput label={t('property.bathrooms')} value={details.bathrooms} onChangeText={numeric('bathrooms')} keyboardType="number-pad" />
-      <LabeledInput label={t('property.floors')} value={details.floors} onChangeText={numeric('floors')} keyboardType="number-pad" />
-      <LabeledInput label={t('property.age')} value={details.age_years} onChangeText={numeric('age_years')} keyboardType="number-pad" />
-      <Text style={styles.text}>{t('property.furnishing')}</Text>
-      <SegmentTabs dense tabs={FURNISHING.map(([id, key]) => ({ id, label: t(key) }))} active={details.furnishing} onChange={(value) => update('furnishing', value)} />
-      <Text style={styles.text2}>{t('property.facing')}</Text>
-      <SegmentTabs dense tabs={FACING.map(([id, key]) => ({ id, label: t(key) }))} active={details.facing} onChange={(value) => update('facing', value)} />
-      {projects.length ? (
-        <>
-          <Text style={styles.text2}>{t('mobile.account.property.sourceProject')}</Text>
-          <SegmentTabs
-            dense
-            tabs={[{ id: '', label: t('property.form.noSourceProject') }, ...projects.map((project) => ({ id: String(project.id), label: project.title || project.project_title || t('ui.requests.project', { n: project.id }) }))]}
-            active={details.source_project_id}
-            onChange={(value) => update('source_project_id', value)}
-          />
-        </>
-      ) : null}
-
-      <Text style={styles.text4}>{t('mobile.account.property.coverPhoto')}</Text>
-      <View style={styles.view3}>
-        {coverImageUrl ? <Image source={imageSource(coverImageUrl)} style={{ width: 84, height: 64, borderRadius: 10 }} contentFit="cover" /> : null}
-        <ActionButton small tone="brandOutline" icon={ImagePlus} label={coverImageUrl ? t('mobile.account.property.changeCover') : t('property.form.uploadCover')} disabled={uploading} onPress={() => addPhotos(true)} />
-      </View>
-      <Text style={styles.text2}>{t('cps.gallery')} ({galleryUrls.length})</Text>
-      <View style={styles.view4}>
-        {galleryUrls.map((url) => (
-          <Pressable key={url} onPress={() => setGalleryUrls((current) => current.filter((item) => item !== url))} style={styles.pressable}>
-            <Image source={imageSource(url)} style={{ width: 64, height: 64 }} contentFit="cover" />
+    <View style={styles.formScreen}>
+      <ScrollView
+        contentContainerStyle={[styles.formContent, { paddingBottom: 24 + keyboardLift }]}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Photos first: what a buyer sees first on the card. */}
+        <FormSection Icon={Camera} title={t('mobile.propertyForm.photos')}>
+          <Pressable onPress={() => addPhotos(true)} disabled={uploading} style={[styles.coverTile, uploading ? styles.dim : null]}>
+            {coverImageUrl ? (
+              <>
+                <Image source={imageSource(coverImageUrl)} style={styles.fill} contentFit="cover" />
+                <View style={styles.coverBadge}><Text style={styles.coverBadgeText}>{t('property.form.cover')}</Text></View>
+                <View style={styles.coverChange}>
+                  <ImagePlus size={14} color="#ffffff" />
+                  <Text style={styles.coverChangeText}>{t('mobile.account.property.changeCover')}</Text>
+                </View>
+              </>
+            ) : (
+              <View style={styles.coverEmpty}>
+                <View style={styles.coverIcon}><ImagePlus size={24} color={COLORS.brand[700]} /></View>
+                <Text style={styles.coverTitle}>{t('property.form.uploadCover')}</Text>
+                <Text style={styles.note}>{t('property.form.coverNote')}</Text>
+              </View>
+            )}
           </Pressable>
-        ))}
-        <Pressable onPress={() => addPhotos(false)} disabled={uploading} style={[styles.pressable2, uploading ? styles.pressable3 : null]}>
-          <ImagePlus size={18} color={COLORS.brand[700]} />
-        </Pressable>
-      </View>
-      {galleryUrls.length ? <Text style={styles.text5}>{t('mobile.account.tapPhotoToRemove')}</Text> : null}
 
-      <Text style={styles.text2}>{t('property.detail.video')}</Text>
-      <View style={styles.view3}>
-        <ActionButton small tone="brandOutline" icon={Video} label={videoUrl ? t('property.form.videoSet') : t('property.form.uploadVideo')} disabled={uploading} onPress={addVideo} />
-        {videoUrl ? <ActionButton small tone="outline" label={t('shop.remove')} disabled={uploading} onPress={() => setVideoUrl('')} /> : null}
-      </View>
-      <Text style={styles.text5}>{t('property.form.videoNote')}</Text>
+          <View style={styles.grid}>
+            {galleryUrls.map((url) => (
+              <View key={url} style={styles.thumb}>
+                <Image source={imageSource(url)} style={styles.fill} contentFit="cover" />
+                <Pressable
+                  onPress={() => setGalleryUrls((current) => current.filter((item) => item !== url))}
+                  hitSlop={8}
+                  accessibilityLabel={t('shop.remove')}
+                  style={styles.thumbRemove}
+                >
+                  <X size={12} color="#ffffff" />
+                </Pressable>
+              </View>
+            ))}
+            <Pressable onPress={() => addPhotos(false)} disabled={uploading} style={[styles.thumb, styles.addTile, uploading ? styles.dim : null]}>
+              {uploading ? <ActivityIndicator color={COLORS.brand[700]} /> : <ImagePlus size={20} color={COLORS.brand[700]} />}
+              <Text style={styles.addTileText}>{t('mobile.propertyForm.addPhotos')}</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.note}>{galleryUrls.length ? t('mobile.propertyForm.removeHint') : t('property.form.galleryNote')}</Text>
 
-      <View style={styles.view5}>
-        <ActionButton label={editing ? t('property.form.saveChanges') : t('property.form.saveDraft')} tone="outline" busy={saving === 'save'} disabled={Boolean(saving) || uploading} onPress={() => submit(false)} />
-        {canPublish ? <ActionButton label={t('property.form.saveAndPublish')} busy={saving === 'publish'} disabled={Boolean(saving) || uploading} onPress={() => submit(true)} /> : null}
-        <ActionButton label={t('dash.common.cancel')} tone="outline" disabled={Boolean(saving)} onPress={onCancel} />
+          <View style={styles.videoRow}>
+            <View style={styles.videoIcon}><Video size={18} color={COLORS.brand[700]} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.videoTitle}>{videoUrl ? t('property.form.videoSet') : t('property.detail.video')}</Text>
+              <Text style={styles.note}>{t('property.form.videoNote')}</Text>
+            </View>
+            {videoUrl ? (
+              <Pressable onPress={() => setVideoUrl('')} disabled={uploading} hitSlop={6}><Text style={styles.linkDanger}>{t('shop.remove')}</Text></Pressable>
+            ) : (
+              <Pressable onPress={addVideo} disabled={uploading} hitSlop={6}><Text style={styles.link}>{t('property.form.uploadVideo')}</Text></Pressable>
+            )}
+          </View>
+        </FormSection>
+
+        <FormSection Icon={Home} title={t('mobile.propertyForm.basics')}>
+          <LabeledInput label={`${t('property.form.titlePh')} *`} value={details.title} onChangeText={(value) => update('title', value)} error={errors.title} />
+          <Text style={styles.label}>{t('mobile.account.property.listingFor')}</Text>
+          <OptionChips options={LISTING_TYPES.map(([id, key]) => ({ id, label: t(key) }))} value={details.listing_type} onChange={(value) => update('listing_type', value)} />
+          <Text style={styles.label}>{t('property.type')}</Text>
+          <OptionChips options={PROPERTY_TYPES.map(([id, key]) => ({ id, label: t(key) }))} value={details.property_type} onChange={(value) => update('property_type', value)} />
+          <LabeledInput label={`${t('dash.common.description')} *`} value={details.description} onChangeText={(value) => update('description', value)} placeholder={t('property.form.descriptionPh')} multiline error={errors.description} style={{ marginTop: 6 }} />
+        </FormSection>
+
+        <FormSection Icon={MapPin} title={t('mobile.propertyForm.location')}>
+          <LabeledInput label={`${t('dash.common.pincode')} *`} value={details.pincode} onChangeText={(value) => update('pincode', value.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} error={errors.pincode} />
+          {!errors.pincode ? <PincodeAreaHint lookupState={pincodeLookup} selectedBranch={branch} onSelectBranch={selectBranch} /> : null}
+          <LabeledInput label={`${t('property.form.addressPh')} *`} value={details.address} onChangeText={(value) => update('address', value)} error={errors.address} />
+          <View style={styles.twoCol}>
+            <View style={styles.col}><LabeledInput label={t('property.form.cityPh')} value={details.city} onChangeText={(value) => update('city', value)} /></View>
+            <View style={styles.col}><LabeledInput label={t('property.form.statePh')} value={details.state} onChangeText={(value) => update('state', value)} /></View>
+          </View>
+        </FormSection>
+
+        <FormSection Icon={IndianRupee} title={t('mobile.propertyForm.price')}>
+          <LabeledInput label={`${t('property.price')} *`} value={details.price} onChangeText={numeric('price')} keyboardType="numeric" hint={Number(details.price) > 0 ? money(details.price, details.country) : ''} error={errors.price} />
+          <View style={styles.switchRow}>
+            <Text style={styles.switchText}>{t('property.negotiable')}</Text>
+            <Switch value={details.is_negotiable} onValueChange={(value) => update('is_negotiable', value)} trackColor={{ true: COLORS.brand[500] }} />
+          </View>
+        </FormSection>
+
+        <FormSection Icon={Ruler} title={t('mobile.propertyForm.details')}>
+          <View style={styles.twoCol}>
+            <View style={styles.col}><LabeledInput label={t('property.form.carpetPh')} value={details.carpet_area} onChangeText={numeric('carpet_area')} keyboardType="numeric" /></View>
+            <View style={styles.col}><LabeledInput label={t('property.form.builtUpPh')} value={details.built_up_area} onChangeText={numeric('built_up_area')} keyboardType="numeric" /></View>
+          </View>
+          <View style={styles.twoCol}>
+            {details.property_type !== 'APARTMENT' ? (
+              <View style={styles.col}><LabeledInput label={t('property.form.landPh')} value={details.land_area} onChangeText={numeric('land_area')} keyboardType="numeric" /></View>
+            ) : null}
+            {details.property_type !== 'PLOT' ? (
+              <View style={styles.col}><LabeledInput label={t('property.bedrooms')} value={details.bedrooms} onChangeText={numeric('bedrooms')} keyboardType="number-pad" /></View>
+            ) : null}
+          </View>
+          <View style={styles.twoCol}>
+            <View style={styles.col}><LabeledInput label={t('property.bathrooms')} value={details.bathrooms} onChangeText={numeric('bathrooms')} keyboardType="number-pad" /></View>
+            <View style={styles.col}><LabeledInput label={t('property.floors')} value={details.floors} onChangeText={numeric('floors')} keyboardType="number-pad" /></View>
+          </View>
+          <LabeledInput label={t('property.age')} value={details.age_years} onChangeText={numeric('age_years')} keyboardType="number-pad" />
+          <Text style={styles.label}>{t('property.furnishing')}</Text>
+          <OptionChips options={FURNISHING.map(([id, key]) => ({ id, label: t(key) }))} value={details.furnishing} onChange={(value) => update('furnishing', value)} />
+          <Text style={styles.label}>{t('property.facing')}</Text>
+          <OptionChips options={FACING.map(([id, key]) => ({ id, label: t(key) }))} value={details.facing} onChange={(value) => update('facing', value)} />
+        </FormSection>
+
+        {projects.length ? (
+          <FormSection Icon={Building2} title={t('mobile.propertyForm.project')}>
+            <Text style={[styles.note, { marginBottom: 10 }]}>{t('mobile.account.property.sourceProject')}</Text>
+            <OptionChips
+              options={[{ id: '', label: t('property.form.noSourceProject') }, ...projects.map((project) => ({ id: String(project.id), label: project.title || project.project_title || t('ui.requests.project', { n: project.id }) }))]}
+              value={details.source_project_id}
+              onChange={(value) => update('source_project_id', value)}
+            />
+          </FormSection>
+        ) : null}
+      </ScrollView>
+
+      <PhotoSourceSheet
+        visible={Boolean(photoTarget)}
+        title={photoTarget === 'cover' ? t('property.form.uploadCover') : t('mobile.propertyForm.addPhotos')}
+        onPick={onPhotoSource}
+        onClose={() => setPhotoTarget(null)}
+      />
+
+      {/* Fixed at the bottom; out of the way while the keyboard is open. */}
+      {!keyboardLift ? (
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+          <View style={{ flex: 1 }}>
+            <ActionButton
+              label={editing ? t('property.form.saveChanges') : t('property.form.saveDraft')}
+              tone={canPublish ? 'outline' : 'primary'}
+              busy={saving === 'save'}
+              disabled={busy}
+              onPress={() => submit(false)}
+            />
+          </View>
+          {canPublish ? (
+            <View style={{ flex: 1 }}>
+              <ActionButton label={t('property.form.saveAndPublish')} busy={saving === 'publish'} disabled={busy} onPress={() => submit(true)} />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  )
+}
+
+/** A titled card that groups related fields. */
+function FormSection({ Icon, title, children }) {
+  return (
+    <View style={styles.section}>
+      <View style={styles.sectionHead}>
+        <View style={styles.sectionIcon}><Icon size={16} color={COLORS.brand[700]} /></View>
+        <Text style={styles.sectionTitle}>{title}</Text>
       </View>
+      {children}
+    </View>
+  )
+}
+
+/** One choice out of a few, as chips that wrap onto more lines. */
+function OptionChips({ options, value, onChange }) {
+  return (
+    <View style={styles.chips}>
+      {options.map((option) => {
+        const active = option.id === value
+        return (
+          <Pressable
+            key={option.id || 'none'}
+            onPress={() => onChange(option.id)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: active }}
+            style={[styles.chip, active ? styles.chipOn : null]}
+          >
+            {active ? <Check size={13} color="#ffffff" strokeWidth={3} /> : null}
+            <Text style={[styles.chipText, active ? styles.chipTextOn : null]} numberOfLines={1}>{option.label}</Text>
+          </Pressable>
+        )
+      })}
     </View>
   )
 }
@@ -480,4 +618,50 @@ const styles = createStyles((c) => ({
   text7: { fontSize: 11, fontWeight: '600', color: c.textMuted },
   text8: { marginTop: 1.75, fontSize: 13, fontWeight: '800', color: c.brandTextStrong },
   view9: { marginTop: 10.5, flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+
+  // ListingForm (full-screen Add / Edit property)
+  formScreen: { flex: 1 },
+  formContent: { padding: 16, gap: 14 },
+  section: { borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, padding: 16 },
+  sectionHead: { marginBottom: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  sectionIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.brandSoft },
+  sectionTitle: { fontSize: 15.5, fontFamily: 'Manrope_800ExtraBold', color: c.text },
+  label: { marginTop: 4, marginBottom: 8, fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.textSecondary },
+  note: { fontSize: 11.5, lineHeight: 16, fontFamily: 'Inter_400Regular', color: c.textFaint },
+  fill: { width: '100%', height: '100%' },
+  dim: { opacity: 0.5 },
+
+  coverTile: { height: 180, overflow: 'hidden', borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#9dc5af', backgroundColor: c.brandSoft },
+  coverEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 20 },
+  coverIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: c.card },
+  coverTitle: { fontSize: 14, fontFamily: 'Inter_700Bold', color: c.brandTextStrong },
+  coverBadge: { position: 'absolute', left: 10, top: 10, borderRadius: 999, backgroundColor: '#059669', paddingHorizontal: 10, paddingVertical: 4 },
+  coverBadgeText: { fontSize: 11, fontFamily: 'Inter_700Bold', color: '#ffffff' },
+  coverChange: { position: 'absolute', right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 10, paddingVertical: 5 },
+  coverChangeText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: '#ffffff' },
+
+  grid: { marginTop: 12, marginBottom: 6, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  thumb: { width: 76, height: 76, overflow: 'hidden', borderRadius: 12, backgroundColor: c.borderSoft },
+  thumbRemove: { position: 'absolute', right: 4, top: 4, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,23,42,0.75)' },
+  addTile: { alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#9dc5af', backgroundColor: c.brandSoft },
+  addTileText: { fontSize: 10, fontFamily: 'Inter_700Bold', color: c.brandTextStrong, textAlign: 'center' },
+
+  videoRow: { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderColor: c.borderSoft, paddingTop: 14 },
+  videoIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.brandSoft },
+  videoTitle: { fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text },
+  link: { fontSize: 13, fontFamily: 'Inter_700Bold', color: COLORS.brand[700] },
+  linkDanger: { fontSize: 13, fontFamily: 'Inter_700Bold', color: '#e11d48' },
+
+  chips: { marginBottom: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, paddingHorizontal: 14, paddingVertical: 8 },
+  chipOn: { borderColor: '#1a5038', backgroundColor: '#1a5038' },
+  chipText: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.text },
+  chipTextOn: { color: '#ffffff' },
+
+  twoCol: { flexDirection: 'row', gap: 10 },
+  col: { flex: 1, minWidth: 0 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 12, borderWidth: 1, borderColor: c.border, paddingHorizontal: 12, paddingVertical: 8 },
+  switchText: { fontSize: 14, fontFamily: 'Inter_600SemiBold', color: c.text },
+
+  footer: { flexDirection: 'row', gap: 10, borderTopWidth: 1, borderColor: c.border, backgroundColor: c.card, paddingHorizontal: 16, paddingTop: 10 },
 }))

@@ -9,8 +9,8 @@ import { Bell, LogOut, Globe, MessageCircle, Moon, Sun } from 'lucide-react-nati
 import { useTheme } from '../theme/ThemeContext'
 import { useNavigation } from '@react-navigation/native'
 import { useNotifications } from '../notifications/NotificationsContext'
-import { useDispatch, useSelector } from 'react-redux'
-import { logoutUser } from '../store/authSlice'
+import { useSelector } from 'react-redux'
+import { useLogoutConfirm } from './LogoutConfirm'
 import { useLanguage } from '../i18n/LanguageContext'
 import { imageSource } from '../api/client'
 import { useResponsive } from '../hooks/useResponsive'
@@ -165,10 +165,11 @@ export function ShellBackBar({ title, onBack, extra, children }) {
 // that failed validation.
 export default function DashboardShell({ children, refreshing, onRefresh, onOpenNotifications, scrollRef }) {
   const insets = useSafeAreaInsets()
-  const dispatch = useDispatch()
   const { t, td } = useLanguage()
   const user = useSelector((state) => state.auth.user)
   const { gutter } = useResponsive()
+  // The header's log-out button asks first, in the app's own popup.
+  const { askLogout, logoutModal } = useLogoutConfirm()
   const navigation = useNavigation()
   const { unreadCount, unreadMessages } = useNotifications()
   const back = useContext(ShellBackContext)
@@ -251,7 +252,7 @@ export default function DashboardShell({ children, refreshing, onRefresh, onOpen
               <Bell size={19} color="#c3dccd" />
               <CountBadge count={unreadCount} />
             </Pressable>
-            <Pressable onPress={() => dispatch(logoutUser())} accessibilityLabel="Sign out" style={styles.pressable}>
+            <Pressable onPress={askLogout} accessibilityLabel={t('ui.logout')} style={styles.pressable}>
               <LogOut size={19} color="#c3dccd" />
             </Pressable>
           </View>
@@ -276,6 +277,7 @@ export default function DashboardShell({ children, refreshing, onRefresh, onOpen
         </ScrollToErrorProvider>
       </ScrollView>
       <ToastHost />
+      {logoutModal}
     </View>
   )
 }

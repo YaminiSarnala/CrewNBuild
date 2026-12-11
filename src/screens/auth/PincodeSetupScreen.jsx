@@ -18,7 +18,8 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MapPin, Search, ArrowRight, CheckCircle2 } from 'lucide-react-native'
 import { lookupPincodeArea, updateUserLocation } from '../../api/location'
-import { logoutUser, mergeUser } from '../../store/authSlice'
+import { mergeUser } from '../../store/authSlice'
+import { useLogoutConfirm } from '../../components/LogoutConfirm'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { PrimaryButton, GhostButton, GlassCard } from '../../components/ui'
 import { toast } from '../../components/Toast'
@@ -26,6 +27,7 @@ import { createStyles } from '../../theme/createStyles'
 
 export default function PincodeSetupScreen({ navigation }) {
   const dispatch = useDispatch()
+  const { askLogout, logoutModal } = useLogoutConfirm()
   const insets = useSafeAreaInsets()
   const user = useSelector((state) => state.auth.user)
 
@@ -266,12 +268,13 @@ if (branches.length === 1) {
           <View style={styles.view6}>
             <GhostButton
               label={t('mobile.pincode.signOut')}
-              onPress={() => dispatch(logoutUser())}
+              onPress={askLogout}
               full
             />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      {logoutModal}
     </View>
   )
 }

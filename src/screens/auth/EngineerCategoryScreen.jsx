@@ -11,13 +11,15 @@ import { ArrowRight, HardHat, LogOut } from 'lucide-react-native'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { toast } from '../../components/Toast'
 import { saveEngineerCategory } from '../../api/auth'
-import { logoutUser, mergeUser } from '../../store/authSlice'
+import { mergeUser } from '../../store/authSlice'
+import { useLogoutConfirm } from '../../components/LogoutConfirm'
 import { ENGINEER_CATEGORY_OPTIONS, engineerCategoryLabel } from '../../utils/engineerProfile'
 import { createStyles } from '../../theme/createStyles'
 
 export default function EngineerCategoryScreen() {
   const { t } = useLanguage()
   const dispatch = useDispatch()
+  const { askLogout, logoutModal } = useLogoutConfirm()
   const insets = useSafeAreaInsets()
   const user = useSelector((state) => state.auth.user)
   const [category, setCategory] = useState('')
@@ -55,7 +57,7 @@ export default function EngineerCategoryScreen() {
           <View style={styles.ec9}>
             <HardHat size={25} color="#ffffff" />
           </View>
-          <Pressable onPress={() => dispatch(logoutUser())} accessibilityLabel={t('ui.logout')} style={styles.ec10}>
+          <Pressable onPress={askLogout} accessibilityLabel={t('ui.logout')} style={styles.ec10}>
             <LogOut size={18} color="#ffffff" />
           </Pressable>
         </View>
@@ -93,6 +95,7 @@ export default function EngineerCategoryScreen() {
           {saving ? <ActivityIndicator size="small" color="#ffffff" /> : <ArrowRight size={16} color="#ffffff" />}
         </Pressable>
       </ScrollView>
+      {logoutModal}
     </View>
   )
 }

@@ -3,7 +3,8 @@
 //
 // Builder (CONTRACTOR) only: tab labels follow the selected language (web keys)
 // and the tabs carry the web sidebar's badges (BuilderInbox).
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { getFocusedRouteNameFromRoute, useNavigation, useRoute } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -21,6 +22,34 @@ import ViswaChat from '../components/assistant/ViswaChat'
 const ASSISTANT_ENABLED = process.env.EXPO_PUBLIC_ASSISTANT_ENABLED !== 'false'
 
 const Tab = createBottomTabNavigator()
+
+// The tab bar's icons: Ionicons, filled on the open tab and outlined on the
+// others (the usual pattern in polished apps). A tab not listed here keeps its
+// config icon.
+const TAB_ICONS = {
+  OwnerHomeTab: 'home', OwnerProjectsTab: 'construct', OwnerShopTab: 'storefront', OwnerProfileTab: 'person-circle',
+  ContractorHomeTab: 'grid', ContractorProjectsTab: 'construct', ContractorRequestsTab: 'document-text',
+  ContractorPartnersTab: 'people', ContractorMoreTab: 'ellipsis-horizontal-circle',
+  SupplierHomeTab: 'grid', SupplierProductsTab: 'cube', SupplierOrdersTab: 'bag-handle', SupplierRequestsTab: 'document-text',
+  SupplierInventoryTab: 'file-tray-stacked', SupplierAssignmentsTab: 'car',
+  SupplierLabourServicesTab: 'hammer', SupplierLabourAssignmentsTab: 'people',
+  EngineerHomeTab: 'grid', EngineerProjectsTab: 'construct', EngineerSuppliersTab: 'cart', EngineerJobsTab: 'briefcase',
+  EngineerMoreTab: 'ellipsis-horizontal-circle',
+}
+
+/** The tab's icon: filled + a soft pill behind it when open, outlined when not. */
+function TabIcon({ name, Fallback, color, focused, activeBackground }) {
+  const icon = TAB_ICONS[name]
+  return (
+    <View style={{ width: 56, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: focused ? activeBackground : 'transparent' }}>
+      {icon ? (
+        <Ionicons name={focused ? icon : `${icon}-outline`} size={22} color={color} />
+      ) : (
+        <Fallback size={22} color={color} strokeWidth={focused ? 2.4 : 1.8} />
+      )}
+    </View>
+  )
+}
 
 const badgeText = (count) => (count > 0 ? (count > 9 ? '9+' : count) : undefined)
 
@@ -55,6 +84,9 @@ function makeRoleTabs(role) {
       <Tab.Navigator
         screenOptions={{
           headerShown: false,
+          // A plain press, without Android's grey ripple spreading over the tab;
+          // the pill behind the open tab's icon shows the selection.
+          tabBarButton: ({ ref, ...props }) => <Pressable {...props} android_ripple={null} />,
           tabBarActiveTintColor: COLORS.brand[700],
           tabBarInactiveTintColor: COLORS.slate[400],
           tabBarStyle: {
@@ -87,7 +119,7 @@ function makeRoleTabs(role) {
                 tabBarLabel: labelKey ? t(labelKey) : label,
                 tabBarBadge: badge,
                 tabBarIcon: ({ color, focused }) => (
-                  <Icon size={22} color={color} strokeWidth={focused ? 2.4 : 1.8} />
+                  <TabIcon name={name} Fallback={Icon} color={color} focused={focused} activeBackground={isDark ? 'rgba(46,125,85,0.25)' : '#e3f1e9'} />
                 ),
               }}
             />

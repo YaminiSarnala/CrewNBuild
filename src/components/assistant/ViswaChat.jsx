@@ -11,7 +11,7 @@
 // Answers can carry buttons with WEB paths (/owner/projects, /contractor/requests …);
 // viswaRoutes maps each, per role, to the app screen that shows the same thing.
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import { View, Text, Pressable, TextInput, ScrollView, Modal, Keyboard, Platform, Animated, Easing } from 'react-native'
+import { View, Text, Pressable, TextInput, ScrollView, Modal, Animated, Easing } from 'react-native'
 import { useSelector } from 'react-redux'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
@@ -20,6 +20,7 @@ import {
   AssistantError, assistantHistory, assistantWelcome, clearAssistantHistory, streamAssistantChat, voteAssistantMessage,
 } from '../../api/assistant'
 import { useLanguage } from '../../i18n/LanguageContext'
+import { useKeyboardHeight } from '../../hooks/useKeyboardHeight'
 import { openViswaPath, viswaCurrentPage } from './viswaRoutes'
 import { createStyles } from '../../theme/createStyles'
 
@@ -54,23 +55,6 @@ function chatFor(ownerId) {
 }
 
 const isArabic = (text) => (text.match(/[؀-ۿ]/g) || []).length > (text.match(/[A-Za-z]/g) || []).length
-
-// The keyboard's height while it is open. The chat is a Modal (its own window)
-// and the app draws edge-to-edge, so Android no longer shrinks the screen for
-// the keyboard (adjustResize does not reach it): the chat lifts itself by this.
-function useKeyboardHeight() {
-  const [height, setHeight] = useState(0)
-  useEffect(() => {
-    const show = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
-    const hide = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
-    const subs = [
-      Keyboard.addListener(show, (event) => setHeight(event?.endCoordinates?.height || 0)),
-      Keyboard.addListener(hide, () => setHeight(0)),
-    ]
-    return () => subs.forEach((sub) => sub.remove())
-  }, [])
-  return height
-}
 
 const welcomeMessage = (reply) => ({ role: 'assistant', text: reply?.message || '', buttons: [], suggestions: reply?.suggestions || [] })
 const savedMessage = (message) => ({
@@ -372,7 +356,7 @@ export default function ViswaChat({ navigation, roleKey = 'OWNER', currentTab, b
             {busy && last?.streaming && !last.text ? <TypingDots /> : null}
           </ScrollView>
 
-          <View style={[styles.composer, { paddingBottom: keyboardHeight ? 10 : Math.max(insets.bottom, 10) }]}>
+          <View style={[styles.composer, { paddingBottom: keyboardHeight ? 30 : Math.max(insets.bottom, 10) }]}>
             <View style={styles.inputRow}>
               <TextInput
                 value={input}

@@ -193,6 +193,7 @@ export default function SignupScreen({ navigation }) {
                     onPhoneChange={set('phone')}
                     onVerifiedChange={onVerifiedChange}
                     label={t('signup.mobileNumber')}
+                    hideNumber
                   />
                 </View>
                 {errors.phone ? <Text accessibilityRole="alert" style={styles.fieldError}>{errors.phone}</Text> : null}

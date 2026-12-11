@@ -3,7 +3,7 @@
 // help, and logout.
 import { useCallback, useEffect, useState } from 'react'
 import { useFocusEffect } from '@react-navigation/native'
-import { View, Text, Pressable, TextInput, Alert } from 'react-native'
+import { View, Text, Pressable, TextInput } from 'react-native'
 import { useDispatch, useSelector } from 'react-redux'
 import { Image } from 'expo-image'
 import { LifeBuoy, LogOut, Wrench,Pencil, Camera, MessageCircle, Trash2 } from 'lucide-react-native'
@@ -18,7 +18,8 @@ import { PincodeAreaHint } from '../../components/form'
 import { usePincodeAreaLookup } from '../../hooks/usePincodeAreaLookup'
 import { baseFieldErrors, digitsOf, fieldErrorsFrom, isIndia, ownerProfileFields } from '../../utils/profileValidation'
 import { completeUserProfile } from '../../api/auth'
-import { mergeUser, logoutUser } from '../../store/authSlice'
+import { mergeUser } from '../../store/authSlice'
+import { useLogoutConfirm } from '../../components/LogoutConfirm'
 import { imageSource } from '../../api/client'
 import { COLORS } from '../../theme/tokens'
 import { userCountry } from '../../utils/countryConfig'
@@ -155,12 +156,8 @@ export default function ProfileScreen({ navigation }) {
     }
   }
 
-  function confirmLogout() {
-    Alert.alert('Sign out', 'Are you sure you want to sign out?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => dispatch(logoutUser()) },
-    ])
-  }
+  // Logout asks first, in the app's own popup.
+  const { askLogout, logoutModal } = useLogoutConfirm()
 
   return (
     <>
@@ -274,7 +271,7 @@ export default function ProfileScreen({ navigation }) {
             <LifeBuoy size={16} color={COLORS.brand[700]} />
             <Text style={styles.text8}>{t('ui.helpFeedback')}</Text>
           </Pressable>
-          <Pressable onPress={confirmLogout} style={styles.pressable6}>
+          <Pressable onPress={askLogout} style={styles.pressable6}>
             <LogOut size={16} color="#e11d48" />
             <Text style={styles.text9}>{t('ui.logout')}</Text>
           </Pressable>
@@ -299,6 +296,7 @@ export default function ProfileScreen({ navigation }) {
       <ProfilePhotoSheet visible={photoOpen} onClose={() => setPhotoOpen(false)} />
       <HelpCenterSheet visible={helpOpen} onClose={() => setHelpOpen(false)} />
       <Toast {...toast} onHide={hideToast} />
+      {logoutModal}
     </>
   )
 }

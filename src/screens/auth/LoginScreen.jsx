@@ -90,10 +90,12 @@ export default function LoginScreen({ navigation }) {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.view2}>
+            {/* The logo without its white square, tagline in white for the dark photo. */}
             <Image
-              source={require('../../../assets/icon.png')}
-              style={{ width: 52, height: 52 }}
+              source={require('../../../assets/logo-transparent-light.png')}
+              style={{ width: 96, height: 60 }}
               contentFit="contain"
+              accessibilityLabel="Crew&Build"
             />
             <Text style={[styles.text, { fontSize: 30, letterSpacing: -1 }]}>
               {t('shared.buildTitle')}
@@ -358,7 +360,6 @@ function PhoneLogin({ onSignUp }) {
             invalid={Boolean(problem || failed)}
             disabled={signingIn}
             label={t('signup.phone.otpLabel')}
-            note={`+91 ${phone}`}
           />
           {/* Sent, not delivered: the provider accepting a message is all we know. */}
           <Text style={styles.phoneHint}>{t('signup.phone.sent')}</Text>
