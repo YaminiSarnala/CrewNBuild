@@ -12,15 +12,46 @@ import { ArrowLeft, Crosshair, MapPin, Search, Trash2 } from 'lucide-react-nativ
 import { useLanguage } from '../../i18n/LanguageContext'
 import { useKeyboardHeight } from '../../hooks/useKeyboardHeight'
 import { COLORS } from '../../theme/tokens'
-import { createStyles } from '../../theme/createStyles'
+import { createStyles, currentPalette } from '../../theme/createStyles'
 
 export const MANUAL_PIN = 'MANUAL_PIN'
 export const PLACE_SEARCH = 'PLACE_SEARCH'
 const round6 = (n) => Math.round(Number(n) * 1e6) / 1e6
+
+/**
+ * The place name for a pin ("Gachibowli, Hyderabad, Telangana 500032"), looked up
+ * on the phone for display only (nothing about it is saved); '' until found or
+ * when the lookup fails, so the coordinates show instead.
+ */
+function usePlaceName(point) {
+  const [name, setName] = useState({ key: '', text: '' })
+  const key = point ? `${point.latitude},${point.longitude}` : ''
+  useEffect(() => {
+    if (!key) return undefined
+    let cancelled = false
+    const timer = setTimeout(() => {
+      Location.reverseGeocodeAsync({ latitude: point.latitude, longitude: point.longitude })
+        .then(([address]) => {
+          if (cancelled || !address) return
+          const area = address.district || address.subregion || address.name
+          const city = address.city || address.subregion
+          const parts = [area, city, [address.region, address.postalCode].filter(Boolean).join(' ')]
+            .filter(Boolean)
+            .filter((part, index, all) => all.indexOf(part) === index)
+          setName({ key, text: parts.join(', ') })
+        })
+        .catch(() => {})
+    }, 300)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  return name.key === key ? name.text : ''
+}
 const INDIA = { latitude: 20.5937, longitude: 78.9629, latitudeDelta: 18, longitudeDelta: 18 }
 const CLOSE = { latitudeDelta: 0.008, longitudeDelta: 0.008 }
 // Google Maps on Android and iOS (react-native-maps plugin keys in app.json).
 export const MAP_PROVIDER = PROVIDER_GOOGLE
+// The map follows the app's own light / dark theme, not the phone's.
+export const mapStyleMode = () => (currentPalette().card === '#ffffff' ? 'light' : 'dark')
 
 /** The pin a listing was saved with (only an exact one is editable, as on the web). */
 export function listingPin(listing) {
@@ -37,6 +68,7 @@ export default function LocationPicker({ value, onChange, near }) {
   const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const sourceText = value?.source === PLACE_SEARCH ? t('property.map.fromSearch') : t('property.map.pinned')
+  const placeName = usePlaceName(value)
   return (
     <View style={styles.block}>
       <View style={styles.headRow}>
@@ -50,6 +82,7 @@ export default function LocationPicker({ value, onChange, near }) {
           <Pressable onPress={() => setOpen(true)} style={styles.preview} accessibilityRole="button" accessibilityLabel={t('property.map.change')}>
             <MapView
               provider={MAP_PROVIDER}
+              userInterfaceStyle={mapStyleMode()}
               style={styles.fill}
               region={{ ...value, ...CLOSE }}
               liteMode
@@ -63,7 +96,17 @@ export default function LocationPicker({ value, onChange, near }) {
               <Marker coordinate={value} pinColor="#1a5038" />
             </MapView>
           </Pressable>
-          <Text style={styles.note}>{t('property.map.selected', { latitude: value.latitude.toFixed(6), longitude: value.longitude.toFixed(6), source: sourceText })}</Text>
+          {placeName ? (
+            <View style={styles.placeRow}>
+              <MapPin size={15} color={COLORS.brand[700]} style={{ marginTop: 1 }} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.placeName}>{placeName}</Text>
+                <Text style={styles.coords}>{value.latitude.toFixed(6)}, {value.longitude.toFixed(6)} · {sourceText}</Text>
+              </View>
+            </View>
+          ) : (
+            <Text style={styles.note}>{t('property.map.selected', { latitude: value.latitude.toFixed(6), longitude: value.longitude.toFixed(6), source: sourceText })}</Text>
+          )}
           <View style={styles.actions}>
             <Pressable onPress={() => setOpen(true)} style={[styles.action, styles.actionMain]}>
               <MapPin size={15} color="#ffffff" />
@@ -103,6 +146,7 @@ function MapPickerModal({ visible, value, near, onClose, onDone }) {
   const keyboardHeight = useKeyboardHeight()
   const map = useRef(null)
   const [pin, setPin] = useState(value)
+  const pinName = usePlaceName(pin)
   const [query, setQuery] = useState('')
   const [places, setPlaces] = useState([])
   const [searching, setSearching] = useState(false)
@@ -188,7 +232,7 @@ function MapPickerModal({ visible, value, near, onClose, onDone }) {
   }
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" hardwareAccelerated onRequestClose={onClose}>
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <Pressable onPress={onClose} hitSlop={8} style={styles.headerButton} accessibilityLabel={t('dash.common.back')}>
@@ -231,6 +275,7 @@ function MapPickerModal({ visible, value, near, onClose, onDone }) {
           <MapView
             ref={map}
             provider={MAP_PROVIDER}
+            userInterfaceStyle={mapStyleMode()}
             style={styles.fill}
             initialRegion={initial}
             onPress={(event) => place(event.nativeEvent.coordinate.latitude, event.nativeEvent.coordinate.longitude, MANUAL_PIN)}
@@ -254,6 +299,12 @@ function MapPickerModal({ visible, value, near, onClose, onDone }) {
         </View>
 
         <View style={[styles.footer, { paddingBottom: keyboardHeight ? 12 : Math.max(insets.bottom, 12) }]}>
+          {pinName ? (
+            <View style={styles.placeRow}>
+              <MapPin size={15} color={COLORS.brand[700]} style={{ marginTop: 2 }} />
+              <Text style={[styles.pinName, { flex: 1 }]}>{pinName}</Text>
+            </View>
+          ) : null}
           <Text style={styles.hint}>{message || t('property.map.movePin')}</Text>
           <Pressable onPress={() => onDone(pin)} disabled={!pin} style={[styles.done, !pin ? { opacity: 0.45 } : null]} accessibilityRole="button">
             <Text style={styles.doneText}>{t('ce.done')}</Text>
@@ -270,6 +321,10 @@ const styles = createStyles((c) => ({
   headRow: { marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 6 },
   headText: { fontSize: 13.5, fontFamily: 'Inter_700Bold', color: c.text },
   optional: { fontSize: 12, fontFamily: 'Inter_400Regular', color: c.textMuted },
+  placeRow: { marginBottom: 10, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  placeName: { fontSize: 13.5, lineHeight: 19, fontFamily: 'Inter_600SemiBold', color: c.text },
+  coords: { marginTop: 2, fontSize: 11.5, fontFamily: 'Inter_400Regular', color: c.textFaint },
+  pinName: { fontSize: 13.5, lineHeight: 19, fontFamily: 'Inter_700Bold', color: c.text },
   note: { marginBottom: 10, fontSize: 12, lineHeight: 17, fontFamily: 'Inter_400Regular', color: c.textFaint },
   preview: { height: 150, marginBottom: 8, overflow: 'hidden', borderRadius: 14, borderWidth: 1, borderColor: c.border },
   actions: { flexDirection: 'row', gap: 8 },

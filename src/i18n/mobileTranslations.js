@@ -22,6 +22,7 @@ import propertyWeb from './mobile/propertyWeb.js'
 
 const CORE = {
   en: {
+    'mobile.property.call': 'Call',
     'mobile.tab.more': 'More',
     'mobile.update.title': 'Update available',
     'mobile.update.message': 'A new version of Crew&Build ({version}) is available on the App Store with the latest features and fixes.',
@@ -41,6 +42,7 @@ const CORE = {
     'mobile.logout.confirm': 'Log out',
   },
   ar: {
+    'mobile.property.call': 'اتصال',
     'mobile.tab.more': 'المزيد',
     'mobile.update.title': 'يتوفر تحديث',
     'mobile.update.message': 'يتوفر إصدار جديد من Crew&Build ({version}) على App Store مع أحدث الميزات والإصلاحات.',
@@ -60,6 +62,7 @@ const CORE = {
     'mobile.logout.confirm': 'تسجيل الخروج',
   },
   te: {
+    'mobile.property.call': 'కాల్ చేయండి',
     'mobile.tab.more': 'మరిన్ని',
     'mobile.update.title': 'అప్‌డేట్ అందుబాటులో ఉంది',
     'mobile.update.message': 'Crew&Build కొత్త వెర్షన్ ({version}) తాజా ఫీచర్లు మరియు సవరణలతో App Storeలో అందుబాటులో ఉంది.',
@@ -79,6 +82,7 @@ const CORE = {
     'mobile.logout.confirm': 'లాగ్ అవుట్',
   },
   hi: {
+    'mobile.property.call': 'कॉल करें',
     'mobile.tab.more': 'और',
     'mobile.update.title': 'अपडेट उपलब्ध है',
     'mobile.update.message': 'Crew&Build का नया वर्शन ({version}) नई सुविधाओं और सुधारों के साथ App Store पर उपलब्ध है।',
@@ -98,6 +102,7 @@ const CORE = {
     'mobile.logout.confirm': 'लॉग आउट',
   },
   ta: {
+    'mobile.property.call': 'அழைக்கவும்',
     'mobile.tab.more': 'மேலும்',
     'mobile.update.title': 'புதுப்பிப்பு கிடைக்கிறது',
     'mobile.update.message': 'Crew&Build இன் புதிய பதிப்பு ({version}) புதிய அம்சங்கள் மற்றும் திருத்தங்களுடன் App Store இல் கிடைக்கிறது.',
@@ -117,6 +122,7 @@ const CORE = {
     'mobile.logout.confirm': 'வெளியேறு',
   },
   kn: {
+    'mobile.property.call': 'ಕರೆ ಮಾಡಿ',
     'mobile.tab.more': 'ಇನ್ನಷ್ಟು',
     'mobile.update.title': 'ಅಪ್‌ಡೇಟ್ ಲಭ್ಯವಿದೆ',
     'mobile.update.message': 'Crew&Build ನ ಹೊಸ ಆವೃತ್ತಿ ({version}) ಹೊಸ ವೈಶಿಷ್ಟ್ಯಗಳು ಮತ್ತು ಸರಿಪಡಿಸುವಿಕೆಗಳೊಂದಿಗೆ App Store ನಲ್ಲಿ ಲಭ್ಯವಿದೆ.',
@@ -136,6 +142,7 @@ const CORE = {
     'mobile.logout.confirm': 'ಲಾಗ್ ಔಟ್',
   },
   ml: {
+    'mobile.property.call': 'വിളിക്കുക',
     'mobile.tab.more': 'കൂടുതൽ',
     'mobile.update.title': 'അപ്‌ഡേറ്റ് ലഭ്യമാണ്',
     'mobile.update.message': 'Crew&Build-ന്റെ പുതിയ പതിപ്പ് ({version}) പുതിയ സവിശേഷതകളും പരിഹാരങ്ങളുമായി App Store-ൽ ലഭ്യമാണ്.',

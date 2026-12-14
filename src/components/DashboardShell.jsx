@@ -264,6 +264,9 @@ export default function DashboardShell({ children, refreshing, onRefresh, onOpen
         ref={pageScrollRef}
         {...errorScroll.scrollProps}
         style={styles.scrollView}
+        // A tap on a button reaches it even while the keyboard is open (also for
+        // pop-up screens opened from this page, whose touches pass through it).
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingTop: 16, paddingBottom: insets.bottom + 28 }}
         showsVerticalScrollIndicator={false}
         refreshControl={

@@ -69,7 +69,9 @@ export function galleryOf(listing) {
  * swipe moves it, so the page around it still scrolls up and down.
  * `onPressPhoto(index)` is called with the photo tapped.
  */
-export function PhotoCarousel({ images, height, onPressPhoto, showCounter = true, children }) {
+// `bottomInset`: room left at the bottom for something drawn over the photos (the
+// property page's rounded panel), so the dots and counter stay visible.
+export function PhotoCarousel({ images, height, onPressPhoto, showCounter = true, bottomInset = 0, children }) {
   const [width, setWidth] = useState(0)
   const [index, setIndex] = useState(0)
   const count = images.length
@@ -105,14 +107,14 @@ export function PhotoCarousel({ images, height, onPressPhoto, showCounter = true
       ) : null}
       {children}
       {count > 1 ? (
-        <View pointerEvents="none" style={styles.dots}>
+        <View pointerEvents="none" style={[styles.dots, bottomInset ? { bottom: 10 + bottomInset } : null]}>
           {images.slice(0, 8).map((url, position) => (
             <View key={`${position}-${url}`} style={[styles.dot, position === Math.min(index, 7) ? styles.dotOn : null]} />
           ))}
         </View>
       ) : null}
       {showCounter && count > 1 ? (
-        <View pointerEvents="none" style={styles.counter}>
+        <View pointerEvents="none" style={[styles.counter, bottomInset ? { bottom: 10 + bottomInset } : null]}>
           <Text style={styles.counterText}>{`${index + 1} / ${count}`}</Text>
         </View>
       ) : null}

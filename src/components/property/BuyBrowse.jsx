@@ -8,15 +8,16 @@ import { useCallback, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { useFocusEffect } from '@react-navigation/native'
 import { useSelector } from 'react-redux'
-import { ArrowUpDown, ChevronDown, Search, SearchX, SlidersHorizontal, WifiOff, X } from 'lucide-react-native'
-import { searchPropertyListings } from '../../api/properties'
+import { ArrowUpDown, ChevronDown, Info, List, Map as MapIcon, SearchX, SlidersHorizontal, WifiOff, X } from 'lucide-react-native'
+import { fetchListingByReference, searchPropertyListings } from '../../api/properties'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { cityOptions, ownCityOf } from '../../utils/propertyCities'
 import {
   SORTS, bhkLabel, compactRupees, countFilters, emptyFilters, filterChips, searchParams, visibleFilters,
 } from './buySearch'
 import { FiltersModal, QuickFilterSheet, SortSheet } from './BuyFilters'
-import LocationSearchModal from './LocationSearchModal'
+import InlinePlaceSearch from './InlinePlaceSearch'
+import BuyMapView from './BuyMapView'
 import { LineSkeleton, ListingCardsSkeleton } from './PropertySkeletons'
 import { COLORS } from '../../theme/tokens'
 import { createStyles } from '../../theme/createStyles'
@@ -24,13 +25,26 @@ import { createStyles } from '../../theme/createStyles'
 const listOf = (data) => (Array.isArray(data?.listings) ? data.listings : Array.isArray(data) ? data : [])
 
 /** `renderCard(listing)` draws one result card (the hub's ListingCard). */
-export default function BuyBrowse({ renderCard, typeLabel }) {
+export default function BuyBrowse({ renderCard, typeLabel, onOpenListing }) {
   const { t, td } = useLanguage()
   const user = useSelector((state) => state.auth.user)
-  const [search, setSearch] = useState({ city: '', localities: [], filters: emptyFilters(), sort: 'newest' })
+  const [search, setSearch] = useState({ city: '', localities: [], filters: emptyFilters(), sort: 'newest', area: null })
   const [result, setResult] = useState({ listings: [], total: 0, page: 1, pageSize: 24, cities: [], status: 'loading', key: '' })
   const [loadingMore, setLoadingMore] = useState(false)
-  const [sheet, setSheet] = useState(null) // 'location' | 'filters' | 'sort' | 'bhk' | 'budget' | 'type'
+  const [mapOpen, setMapOpen] = useState(false)
+  // A Property ID typed in the search page: looked up, then opened (or a note).
+  const [lookup, setLookup] = useState({ busy: false, notice: '' })
+  const findProperty = async (reference) => {
+    setLookup({ busy: true, notice: '' })
+    try {
+      const listing = await fetchListingByReference(reference)
+      setLookup({ busy: false, notice: '' })
+      onOpenListing?.(listing)
+    } catch {
+      setLookup({ busy: false, notice: t('property.buy.idNotFound') })
+    }
+  }
+  const [sheet, setSheet] = useState(null) // 'filters' | 'sort' | 'bhk' | 'budget' | 'type'
   const request = useRef(0)
 
   // Page 1 of the current search; only the newest search may fill the list.
@@ -88,7 +102,8 @@ export default function BuyBrowse({ renderCard, typeLabel }) {
   // A new search shows skeletons; reloading the same one keeps the cards up.
   const skeleton = result.status === 'loading' && (!result.listings.length || result.key !== JSON.stringify(search))
 
-  const where = [search.city && td(search.city), ...search.localities.map((place) => td(place.name))].filter(Boolean).join(' · ')
+  // (A map area is said by the banner below, with its own Clear.)
+  const where = search.area ? '' : [search.city && td(search.city), ...search.localities.map((place) => td(place.name))].filter(Boolean).join(' · ')
   const bhkValue = filters.bhk.length ? `${filters.bhk.join(', ')} ${t('property.buy.bhk')}` : t('property.buy.bhk')
   const budgetValue = filters.minPrice != null || filters.maxPrice != null
     ? [filters.minPrice != null ? compactRupees(filters.minPrice) : '', filters.maxPrice != null ? compactRupees(filters.maxPrice) : ''].join(' – ').replace(/^ – /, '≤ ').replace(/ – $/, '+')
@@ -96,19 +111,14 @@ export default function BuyBrowse({ renderCard, typeLabel }) {
 
   return (
     <View>
-      {/* Search bar → city + localities page */}
-      <Pressable onPress={() => setSheet('location')} accessibilityRole="search" style={({ pressed }) => [styles.searchBar, pressed ? styles.pressed : null]}>
-        <Search size={18} color={COLORS.brand[700]} />
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.searchText, !where ? styles.searchPlaceholder : null]} numberOfLines={1}>{where || t('property.buy.searchPh')}</Text>
-          {where ? <Text style={styles.searchSub} numberOfLines={1}>{t('property.buy.searchLabel')}</Text> : null}
-        </View>
-        {where ? (
-          <Pressable onPress={() => update({ city: '', localities: [] })} hitSlop={10} accessibilityLabel={t('property.buy.clearAll')}>
-            <X size={17} color={COLORS.slate[500]} />
-          </Pressable>
-        ) : null}
-      </Pressable>
+      {/* City ▾ + type in place (suggestions, chips) */}
+      <InlinePlaceSearch
+        city={search.city}
+        localities={search.localities}
+        cities={cities}
+        onChange={(where_) => update({ ...where_, area: null })}
+        onPropertyId={findProperty}
+      />
 
       {/* Quick chips */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quick}>
@@ -134,12 +144,44 @@ export default function BuyBrowse({ renderCard, typeLabel }) {
         </View>
       ) : null}
 
-      {/* Count */}
-      {skeleton ? <LineSkeleton width={150} height={13} style={styles.countSkeleton} /> : (
-        <Text style={styles.count}>
-          {result.total === 1 ? t('property.buy.countOne') : t('property.buy.count', { count: result.total })}
-        </Text>
-      )}
+      {/* A Property ID that was not found; a map area being searched. */}
+      {lookup.busy ? <ListingCardsSkeleton count={1} /> : null}
+      {lookup.notice ? (
+        <View style={styles.notice}>
+          <Info size={15} color="#b45309" />
+          <Text style={styles.noticeText}>{lookup.notice}</Text>
+          <Pressable onPress={() => setLookup({ busy: false, notice: '' })} hitSlop={10} accessibilityLabel={t('dash.common.close')}>
+            <X size={15} color={COLORS.slate[500]} />
+          </Pressable>
+        </View>
+      ) : null}
+      {search.area ? (
+        <View style={styles.areaBanner}>
+          <MapIcon size={15} color={COLORS.brand[700]} />
+          <Text style={styles.areaBannerText}>{t('property.map.areaActive')}</Text>
+          <Pressable onPress={() => update({ area: null })} hitSlop={8}>
+            <Text style={styles.areaClear}>{t('property.map.clearArea')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* Count, and List / Map */}
+      <View style={styles.countRow}>
+        {skeleton ? <LineSkeleton width={150} height={13} /> : (
+          <Text style={styles.count}>
+            {result.total === 1 ? t('property.buy.countOne') : t('property.buy.count', { count: result.total })}
+          </Text>
+        )}
+        <View style={styles.viewToggle} accessibilityLabel={t('property.map.viewLabel')}>
+          <Pressable onPress={() => setMapOpen(false)} accessibilityRole="button" accessibilityState={{ selected: !mapOpen }} style={[styles.viewItem, !mapOpen ? styles.viewItemOn : null]}>
+            <List size={15} color={!mapOpen ? '#ffffff' : COLORS.slate[600]} />
+          </Pressable>
+          <Pressable onPress={() => setMapOpen(true)} accessibilityRole="button" accessibilityLabel={t('property.map.mapView')} accessibilityState={{ selected: mapOpen }} style={[styles.viewItem, mapOpen ? styles.viewItemOn : null]}>
+            <MapIcon size={15} color={mapOpen ? '#ffffff' : COLORS.slate[600]} />
+            <Text style={[styles.viewText, mapOpen ? styles.viewTextOn : null]}>{t('property.map.mapView')}</Text>
+          </Pressable>
+        </View>
+      </View>
 
       {skeleton ? (
         <ListingCardsSkeleton count={3} />
@@ -151,7 +193,7 @@ export default function BuyBrowse({ renderCard, typeLabel }) {
           title={t('property.buy.emptyTitle')}
           text={t('property.buy.emptyMessage')}
           action={filterCount || where ? t('property.buy.reset') : null}
-          onAction={() => setSearch((current) => ({ ...current, city: '', localities: [], filters: emptyFilters() }))}
+          onAction={() => setSearch((current) => ({ ...current, city: '', localities: [], area: null, filters: emptyFilters() }))}
         />
       ) : (
         <>
@@ -164,12 +206,14 @@ export default function BuyBrowse({ renderCard, typeLabel }) {
         </>
       )}
 
-      <LocationSearchModal
-        visible={sheet === 'location'}
-        value={search}
-        cities={cities}
-        onSearch={(where_) => { update(where_); setSheet(null) }}
-        onClose={() => setSheet(null)}
+      <BuyMapView
+        visible={mapOpen}
+        listings={result.listings}
+        area={search.area}
+        searching={result.status === 'loading'}
+        onSearchArea={(area) => update({ area })}
+        onOpenListing={(listing) => { setMapOpen(false); onOpenListing?.(listing) }}
+        onClose={() => setMapOpen(false)}
       />
       <FiltersModal
         visible={sheet === 'filters'}
@@ -217,10 +261,6 @@ function Message({ Icon, title, text, action, onAction }) {
 
 const styles = createStyles((c) => ({
   pressed: { opacity: 0.8 },
-  searchBar: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, paddingHorizontal: 16, paddingVertical: 10 },
-  searchText: { fontSize: 15, fontFamily: 'Inter_600SemiBold', color: c.text },
-  searchPlaceholder: { fontFamily: 'Inter_400Regular', color: c.textMuted },
-  searchSub: { marginTop: 1, fontSize: 11.5, fontFamily: 'Inter_400Regular', color: c.textFaint },
 
   quick: { gap: 8, paddingVertical: 12 },
   qChip: { height: 38, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, paddingHorizontal: 14 },
@@ -236,8 +276,18 @@ const styles = createStyles((c) => ({
   clearAll: { paddingHorizontal: 4, paddingVertical: 6 },
   clearAllText: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: '#dc2626' },
 
-  count: { marginTop: 4, marginBottom: 12, fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.textMuted },
-  countSkeleton: { marginTop: 6, marginBottom: 14 },
+  count: { flexShrink: 1, fontSize: 13, fontFamily: 'Inter_600SemiBold', color: c.textMuted },
+  countRow: { marginTop: 4, marginBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  viewToggle: { flexDirection: 'row', borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, padding: 3 },
+  viewItem: { height: 30, minWidth: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 9 },
+  viewItemOn: { backgroundColor: '#1a5038' },
+  viewText: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: c.textSecondary },
+  viewTextOn: { color: '#ffffff' },
+  notice: { marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderWidth: 1, borderColor: '#fde68a', backgroundColor: '#fffbeb', padding: 12 },
+  noticeText: { flex: 1, fontSize: 12.5, lineHeight: 18, fontFamily: 'Inter_500Medium', color: '#92400e' },
+  areaBanner: { marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, backgroundColor: c.brandSoft, padding: 12 },
+  areaBannerText: { flex: 1, fontSize: 12.5, lineHeight: 18, fontFamily: 'Inter_500Medium', color: c.brandTextStrong },
+  areaClear: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: '#dc2626' },
   more: { height: 48, marginTop: 2, marginBottom: 8, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderWidth: 1.5, borderColor: '#1a5038', backgroundColor: c.card },
   moreText: { fontSize: 14.5, fontFamily: 'Inter_700Bold', color: '#1a5038' },
 

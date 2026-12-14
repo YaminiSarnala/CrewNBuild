@@ -36,7 +36,9 @@ const BASE = {
   commercial: ['bedrooms', 'bathrooms', 'built_up_area', 'carpet_area', 'land_area', 'floor_type', 'age_years', 'furnishing'],
 }
 const ROAD = ['road_width', 'road_width_unit']
-const APPROVALS = ['rera_status', 'rera_number', 'rera_document_url', 'hmda_status', 'hmda_number', 'hmda_document_url']
+// RERA, HMDA and GHMC (migration 0022): the seller's own statements.
+const APPROVALS = ['rera_status', 'rera_number', 'rera_document_url', 'hmda_status', 'hmda_number', 'hmda_document_url',
+  'ghmc_status', 'ghmc_number', 'ghmc_document_url']
 const UTILITIES = ['water_supply', 'electricity_available', 'drainage']
 const PARKING = ['parking_available', 'covered_parking', 'open_parking', 'parking_type']
 const POWER = ['power_backup', 'backup_type']
@@ -65,6 +67,8 @@ export function fieldsFor(type, details = {}) {
     rera_document_url: details.rera_status === 'YES',
     hmda_number: details.hmda_status === 'YES',
     hmda_document_url: details.hmda_status === 'YES',
+    ghmc_number: details.ghmc_status === 'YES',
+    ghmc_document_url: details.ghmc_status === 'YES',
     covered_parking: details.parking_available === true,
     open_parking: details.parking_available === true,
     parking_type: details.parking_available === true,
@@ -76,12 +80,12 @@ export function fieldsFor(type, details = {}) {
 }
 
 // ---------------------------------------------------------------- field kinds (web ct, lt, ut, dt, ft, pt, mt)
-export const TEXT_FIELDS = ['apartment_name', 'unit_number', 'uds_details', 'plot_number', 'rera_number', 'hmda_number']
-const ENUM_FIELDS = ['area_unit', 'road_width_unit', 'plot_dimension_unit', 'rera_status', 'hmda_status', 'parking_type', 'power_backup', 'backup_type', 'water_supply', 'drainage', 'maintenance_period', 'possession_status']
+export const TEXT_FIELDS = ['apartment_name', 'unit_number', 'uds_details', 'plot_number', 'rera_number', 'hmda_number', 'ghmc_number']
+const ENUM_FIELDS = ['area_unit', 'road_width_unit', 'plot_dimension_unit', 'rera_status', 'hmda_status', 'ghmc_status', 'parking_type', 'power_backup', 'backup_type', 'water_supply', 'drainage', 'maintenance_period', 'possession_status']
 const INT_FIELDS = ['total_floors', 'basement_levels', 'unit_floor', 'balconies', 'kitchens', 'covered_parking', 'open_parking', 'lift_count']
 const DECIMAL_FIELDS = ['road_width', 'plot_length', 'plot_width', 'maintenance_amount']
 export const BOOL_FIELDS = ['is_corner', 'has_boundary_wall', 'parking_available', 'lift_available', 'electricity_available', 'is_gated', 'has_security']
-const DOC_FIELDS = ['rera_document_url', 'hmda_document_url']
+const DOC_FIELDS = ['rera_document_url', 'hmda_document_url', 'ghmc_document_url']
 /** Areas shown in the chosen unit and stored in sq ft. */
 export const AREA_FIELDS = ['land_area', 'built_up_area', 'carpet_area', 'super_built_up_area', 'uds_area']
 const EXTRA_AREAS = ['super_built_up_area', 'uds_area']

@@ -72,12 +72,21 @@ export function countFilters(filters) {
   ].filter(Boolean).length
 }
 
-/** The query for GET /property-listings/search (arrays are sent as repeated keys). */
-export function searchParams({ city, localities, filters, sort }, page = 1) {
+/**
+ * The query for GET /property-listings/search (arrays are sent as repeated keys).
+ * `area` (Search this area on the map: { north, south, east, west }) replaces the
+ * city and localities while it is set; the filters and sort still apply.
+ */
+export function searchParams({ city, localities, filters, sort, area }, page = 1) {
   const f = cleanFilters(filters)
+  const edge = (value) => Math.round(Number(value) * 1e5) / 1e5
   const params = {
-    city: city || undefined,
-    localities: localities.length ? localities.map((place) => `${place.name}|${place.pincode || ''}`) : undefined,
+    city: !area && city ? city : undefined,
+    localities: !area && localities.length ? localities.map((place) => `${place.name}|${place.pincode || ''}`) : undefined,
+    north: area ? edge(area.north) : undefined,
+    south: area ? edge(area.south) : undefined,
+    east: area ? edge(area.east) : undefined,
+    west: area ? edge(area.west) : undefined,
     property_type: f.propertyType || undefined,
     bhk: f.bhk.length ? f.bhk : undefined,
     min_price: f.minPrice ?? undefined,
@@ -144,3 +153,16 @@ export function filterChips(filters, t, typeLabel) {
   if (f.seller) add('seller', t('property.buy.postedByRole', { role: t(`property.buy.seller.${f.seller}`) }), () => ({ seller: '' }))
   return chips
 }
+
+// ---------------------------------------------------------------- typed search text
+
+/** Typed text as a Property ID (SE- or the old BY- + 9 letters/digits, or the 9 alone with both), else ''. */
+export function typedPropertyId(raw) {
+  const text = String(raw || '').trim().toUpperCase()
+  const match = /^(?:(SE|BY)-)?([0-9A-Z]{9})$/.exec(text)
+  if (!match) return ''
+  return match[1] || (/\d/.test(match[2]) && /[A-Z]/.test(match[2])) ? text : ''
+}
+
+/** An Indian PIN code: six digits, not starting with 0. */
+export const isPinCode = (text) => /^[1-9]\d{5}$/.test(String(text || ''))

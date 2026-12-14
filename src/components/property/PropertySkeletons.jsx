@@ -89,6 +89,25 @@ export function LineSkeleton({ width = 140, height = 12, style }) {
   return <ShimmerGroup><Bone width={width} height={height} style={style} /></ShimmerGroup>
 }
 
+/** Place suggestions loading in the search page: rows like the real ones. */
+export function SuggestionsSkeleton({ count = 3 }) {
+  return (
+    <ShimmerGroup>
+      <View style={styles.suggestBox} accessibilityRole="progressbar" accessibilityLabel="Loading">
+        {Array.from({ length: count }, (_, index) => (
+          <View key={index} style={[styles.suggestRow, index ? styles.suggestLine : null]}>
+            <Bone width={32} height={32} radius={16} />
+            <View style={{ flex: 1, gap: 7 }}>
+              <Bone width={index === 1 ? '45%' : '60%'} height={13} />
+              <Bone width={index === 2 ? '30%' : '40%'} height={10} />
+            </View>
+          </View>
+        ))}
+      </View>
+    </ShimmerGroup>
+  )
+}
+
 /** The property page before its listing arrives. */
 export function PropertyDetailSkeleton() {
   const insets = useSafeAreaInsets()
@@ -133,6 +152,9 @@ const styles = createStyles((c) => ({
   cardBody: { padding: 14 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   buttons: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderColor: c.borderSoft, flexDirection: 'row', gap: 8 },
+  suggestBox: { marginTop: 12, overflow: 'hidden', borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
+  suggestRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  suggestLine: { borderTopWidth: 1, borderColor: c.borderSoft },
   screen: { flex: 1, backgroundColor: c.canvas },
   detailBody: { padding: 18 },
   grid: { marginTop: 20, flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

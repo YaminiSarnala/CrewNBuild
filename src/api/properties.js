@@ -96,3 +96,43 @@ export async function fetchPropertyListingRequests(listingId) {
   const response = await apiClient.get(`/property-listings/${listingId}/requests`)
   return response.data
 }
+/**
+ * The owner's name and phone for a listing (Buy & Sell → property details / Contact
+ * Owner), asked with the buyer's own account number. The server decides who may see
+ * it, applies its limits, records the reveal and tells the seller.
+ * Answers { owner_name, owner_phone }.
+ */
+export async function revealOwnerContact(listingId, phone) {
+  const response = await apiClient.post(`/property-listings/${listingId}/owner-contact`, { phone })
+  return response.data
+}
+
+// One view per listing per app session (the server counts a viewer once a day anyway).
+const sentViews = new Set()
+
+/**
+ * Count one view of a listing's details for its seller (never the seller's own; the
+ * caller checks). Never throws: a view that cannot be sent is simply not counted.
+ */
+export async function recordPropertyView(reference, viewerId = '') {
+  const code = String(reference || '').toUpperCase().replace(/^(SE|BY)-/, '')
+  const key = `${viewerId}|${code}`
+  if (!code || sentViews.has(key)) return
+  sentViews.add(key)
+  try {
+    await apiClient.post(`/property-listings/public/${encodeURIComponent(reference)}/views`)
+  } catch {
+    /* not counted */
+  }
+}
+
+/**
+ * A listing by its Property ID (SE-…), only when it is on the market: the public
+ * preview must answer first, then the full listing is read under the usual rules.
+ */
+export async function fetchListingByReference(reference) {
+  const code = encodeURIComponent(reference)
+  await apiClient.get(`/property-listings/public/${code}`)
+  const response = await apiClient.get(`/property-listings/reference/${code}`)
+  return response.data
+}

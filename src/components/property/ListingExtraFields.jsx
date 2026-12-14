@@ -1,7 +1,7 @@
 // The Sell form's detail sections, in the phone's own layout over the web's
 // rules (./listingFields): size & rooms in the chosen area unit, the building /
 // flat / plot, parking & lift, utilities, RERA / HMDA approvals (with their
-// documents), community & possession, amenities. Only the fields the property
+// documents; GHMC too), community & possession, amenities. Only the fields the property
 // type has are shown (and saved).
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
@@ -277,11 +277,11 @@ export default function ListingExtraFields({ details, fields, update, numeric, c
         </FormSection>
       ) : null}
 
-      {/* RERA / HMDA */}
+      {/* RERA / HMDA / GHMC */}
       {has('rera_status') ? (
         <FormSection Icon={BadgeCheck} title={t('property.section.approvals')}>
-          {['rera', 'hmda'].map((kind) => (
-            <View key={kind} style={kind === 'hmda' ? styles.divided : null}>
+          {['rera', 'hmda', 'ghmc'].map((kind) => (
+            <View key={kind} style={kind !== 'rera' ? styles.divided : null}>
               {choice(`${kind}_status`, APPROVAL, 'property.approval')}
               {has(`${kind}_number`) ? text(`${kind}_number`, 60) : null}
               {has(`${kind}_document_url`) ? (
@@ -355,8 +355,15 @@ function ApprovalDocument({ kind, url, onChange }) {
       </View>
       {busy ? <ActivityIndicator color={COLORS.brand[700]} /> : (
         <View style={styles.docActions}>
-          <Pressable onPress={pick} hitSlop={6}><Text style={styles.link}>{t(url ? 'property.document.replace' : 'property.document.upload')}</Text></Pressable>
-          {url ? <Pressable onPress={() => onChange('')} hitSlop={6}><Text style={styles.linkDanger}>{t('property.document.remove')}</Text></Pressable> : null}
+          {/* Short labels (the card's title names the document); the full name for screen readers. */}
+          <Pressable onPress={pick} hitSlop={6} accessibilityLabel={t(url ? 'property.document.replace' : 'property.document.upload', { name })}>
+            <Text style={styles.link}>{url ? t('location.change') : t('dash.common.upload')}</Text>
+          </Pressable>
+          {url ? (
+            <Pressable onPress={() => onChange('')} hitSlop={6} accessibilityLabel={t('property.document.remove', { name })}>
+              <Text style={styles.linkDanger}>{t('shop.remove')}</Text>
+            </Pressable>
+          ) : null}
         </View>
       )}
     </View>

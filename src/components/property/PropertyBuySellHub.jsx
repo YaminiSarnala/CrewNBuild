@@ -17,8 +17,9 @@
 import { useCallback, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
+import { useSelector } from 'react-redux'
 import {
-  Bath, BedDouble, Camera, Compass, Eye, Layers, MapPin, Maximize2, Plus, Search, SlidersHorizontal, Sofa, Store,
+  Bath, BedDouble, Camera, Compass, Eye, Phone, Layers, MapPin, Maximize2, Plus, Search, SlidersHorizontal, Sofa, Store,
 } from 'lucide-react-native'
 import { fetchMyPropertyListings } from '../../api/properties'
 import { ActionButton, SegmentTabs } from '../builder/BuilderUi'
@@ -27,7 +28,9 @@ import {
 } from './propertyListingParts'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { formatMoney } from '../../utils/countryConfig'
+import { formatNumber } from '../../utils/formatters'
 import BuyBrowse from './BuyBrowse'
+import OwnerContactSheet from './OwnerContactSheet'
 import { ListingCardsSkeleton } from './PropertySkeletons'
 import { COLORS } from '../../theme/tokens'
 import { createStyles } from '../../theme/createStyles'
@@ -36,7 +39,7 @@ const listOf = (data) => (Array.isArray(data) ? data : data?.listings || data?.i
 
 // ---------------------------------------------------------------- card (web SellListingCard)
 
-function ListingCard({ listing, browse, onOpen }) {
+function ListingCard({ listing, browse, onOpen, onContact }) {
   const { t, td } = useLanguage()
   const gallery = galleryOf(listing)
   const photoCount = gallery.length
@@ -73,6 +76,18 @@ function ListingCard({ listing, browse, onOpen }) {
         ) : null}
       </PhotoCarousel>
       <View style={styles.cardBody}>
+        {/* The Property ID; on the seller's own card, how many people opened it. */}
+        {listing.property_reference || !browse ? (
+          <View style={styles.idLine}>
+            {listing.property_reference ? <Text style={styles.idText} numberOfLines={1}>{listing.property_reference}</Text> : <View />}
+            {!browse ? (
+              <View style={styles.views} accessibilityLabel={t(Number(listing.view_count) === 1 ? 'property.viewsOne' : 'property.views', { count: formatNumber(Number(listing.view_count) || 0) })}>
+                <Eye size={13} color={COLORS.slate[500]} />
+                <Text style={styles.viewsText}>{t(Number(listing.view_count) === 1 ? 'property.viewsOne' : 'property.views', { count: formatNumber(Number(listing.view_count) || 0) })}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
         <View style={styles.rowBetween}>
           <Text style={styles.price}>{formatMoney(listing.price, listing.country)}</Text>
           {listing.is_negotiable ? <Text style={styles.negotiable}>{t('property.negotiable')}</Text> : null}
@@ -96,6 +111,7 @@ function ListingCard({ listing, browse, onOpen }) {
         ) : null}
         <View style={styles.cardButtons}>
           <ActionButton small tone="outline" icon={Eye} label={t('property.viewDetails')} onPress={onOpen} style={{ flex: 1 }} />
+          {browse && onContact ? <ActionButton small icon={Phone} label={t('property.contact.title')} onPress={() => onContact(listing)} style={{ flex: 1 }} /> : null}
           {!browse ? <ActionButton small icon={SlidersHorizontal} label={t('property.viewManage')} onPress={onOpen} style={{ flex: 1 }} /> : null}
         </View>
       </View>
@@ -116,6 +132,9 @@ export default function PropertyBuySellHub({
   const { t, td } = useLanguage()
   const navigation = useNavigation()
   const [ownTab, setOwnTab] = useState(initialTab)
+  const currentUserId = useSelector((state) => state.auth.user?.id)
+  // Contact Owner on a Buy card: the seller's name and phone in a small sheet.
+  const [contactListing, setContactListing] = useState(null)
   const tab = controlledTab || ownTab
   const setTab = (next) => { setOwnTab(next); onTabChange?.(next) }
 
@@ -168,7 +187,15 @@ export default function PropertyBuySellHub({
       {tab === 'buy' ? (
         <BuyBrowse
           typeLabel={typeLabel}
-          renderCard={(listing) => <ListingCard listing={listing} browse onOpen={() => openDetail(listing)} />}
+          onOpenListing={openDetail}
+          renderCard={(listing) => (
+            <ListingCard
+              listing={listing}
+              browse
+              onOpen={() => openDetail(listing)}
+              onContact={String(listing.seller_id) === String(currentUserId) ? null : setContactListing}
+            />
+          )}
         />
       ) : (
         <View>
@@ -188,6 +215,7 @@ export default function PropertyBuySellHub({
         </View>
       )}
 
+      <OwnerContactSheet listing={contactListing} onClose={() => setContactListing(null)} />
     </View>
   )
 }
@@ -212,6 +240,10 @@ const styles = createStyles((c) => ({
   cardPhotoCount: { position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 8, paddingVertical: 4 },
   cardPhotoCountText: { color: '#ffffff', fontSize: 11, fontWeight: '600' },
   cardBody: { padding: 14 },
+  idLine: { marginBottom: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  idText: { flexShrink: 1, overflow: 'hidden', borderRadius: 6, backgroundColor: c.muted, paddingHorizontal: 7, paddingVertical: 2, fontSize: 11, letterSpacing: 0.4, fontFamily: 'Inter_700Bold', color: c.textSecondary },
+  views: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, backgroundColor: c.brandSoft, paddingHorizontal: 8, paddingVertical: 3 },
+  viewsText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.brandTextStrong },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   price: { flexShrink: 1, fontSize: 21, fontWeight: '800', color: c.brandTextStrong },
   negotiable: { overflow: 'hidden', borderRadius: 999, backgroundColor: '#fff7ed', color: '#ea580c', paddingHorizontal: 10, paddingVertical: 3, fontSize: 11, fontWeight: '700' },
