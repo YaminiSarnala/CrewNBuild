@@ -3,7 +3,7 @@
 // place, or from the phone's current location. Saved as latitude / longitude
 // (6 decimals) + location_source MANUAL_PIN | PLACE_SEARCH; Clear removes it.
 // The phone's map: Google Maps on both (the web's map), keys in app.json.
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Keyboard, Modal, Pressable, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps'
@@ -64,7 +64,7 @@ export function listingPin(listing) {
  * `value` { latitude, longitude, source } | null; `onChange(next | null)`.
  * `near` (address / pincode / city) centres the map when there is no pin yet.
  */
-export default function LocationPicker({ value, onChange, near }) {
+function LocationPicker({ value, onChange, near }) {
   const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const sourceText = value?.source === PLACE_SEARCH ? t('property.map.fromSearch') : t('property.map.pinned')
@@ -355,3 +355,7 @@ const styles = createStyles((c) => ({
   done: { height: 50, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#1a5038' },
   doneText: { fontSize: 16, fontFamily: 'Inter_700Bold', color: '#ffffff' },
 }))
+
+// The form redraws on every key typed; the map card redraws only when its pin or
+// the address it centres on changes (onChange only ever sets the form's pin).
+export default memo(LocationPicker, (before, after) => before.value === after.value && before.near === after.near)

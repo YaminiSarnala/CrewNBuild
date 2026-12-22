@@ -170,3 +170,13 @@ export function weekdayName(weekdayIndex, options = { weekday: 'short' }) {
     return String(weekdayIndex)
   }
 }
+
+// Money is stored as Numeric(14, 2) on the server: at most 12 digits before the
+// decimal point and 2 after (web formatters.amountInput). A typed amount keeps
+// only digits and one point, within those limits (no minus).
+export const MAX_AMOUNT_DIGITS = 12
+export function amountInput(value) {
+  const [whole = '', ...rest] = String(value ?? '').replace(/[^\d.]/g, '').split('.')
+  const digits = whole.slice(0, MAX_AMOUNT_DIGITS)
+  return rest.length ? `${digits}.${rest.join('').slice(0, 2)}` : digits
+}

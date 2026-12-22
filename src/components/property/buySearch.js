@@ -2,6 +2,11 @@
 // query the server is asked, and the chips that show what is chosen. The values
 // and API parameters are the live web's (BuilderTeamSections), so a search here
 // finds what the web finds; only the screens are the phone's own.
+//
+// The Rent search is the same search with listing_type=RENT: its prices are
+// monthly rents, it has no possession filter and adds its own (deposit range,
+// available by, preferred tenants, no brokerage).
+import { availableOnText } from './rentalTerms'
 
 export const PROPERTY_TYPES = ['HOUSE', 'INDEPENDENT_HOUSE', 'VILLA', 'APARTMENT', 'PLOT', 'COMMERCIAL']
 export const BHK_OPTIONS = ['1', '2', '3', '4', '4+']
@@ -36,22 +41,35 @@ export const FACING_KEYS = {
 export const emptyFilters = () => ({
   propertyType: '', bhk: [], minPrice: null, maxPrice: null, minArea: null, maxArea: null, possession: '',
   bathrooms: '', parking: false, furnishing: '', facing: '', floors: [], amenities: [], seller: '',
+  // The Rent search's own (always empty on the Buy search).
+  minDeposit: null, maxDeposit: null, availableBy: '', tenants: [], noBrokerage: false,
 })
 
-/** Which filters a property type has (web: PLOT has no rooms or built-up area; floor / amenities per type). */
-export function visibleFilters(type) {
+/**
+ * Which filters a property type has (web: PLOT has no rooms or built-up area;
+ * floor / amenities per type). `rental`: the Rent search (no possession; its own).
+ */
+export function visibleFilters(type, rental = false) {
   const plot = type === 'PLOT'
   return {
-    bhk: !plot, area: !plot, bathrooms: !plot, parking: !plot, possession: !plot, furnishing: !plot,
+    bhk: !plot, area: !plot, bathrooms: !plot, parking: !plot, possession: !plot && !rental, furnishing: !plot,
     floors: !type || type === 'APARTMENT',
     amenities: !type || type === 'APARTMENT' || type === 'VILLA',
+    rent: rental,
   }
 }
 
 /** Drop the filters the chosen type does not have (so a hidden filter never narrows the search). */
-export function cleanFilters(filters) {
-  const show = visibleFilters(filters.propertyType)
-  const next = { ...filters }
+export function cleanFilters(filters, rental = false) {
+  const show = visibleFilters(filters.propertyType, rental)
+  const next = { ...emptyFilters(), ...filters }
+  if (!show.rent) {
+    next.minDeposit = null
+    next.maxDeposit = null
+    next.availableBy = ''
+    next.tenants = []
+    next.noBrokerage = false
+  }
   if (!show.bhk) next.bhk = []
   if (!show.area) { next.minArea = null; next.maxArea = null }
   if (!show.bathrooms) next.bathrooms = ''
@@ -69,6 +87,7 @@ export function countFilters(filters) {
   return [
     f.propertyType, f.bhk.length, f.minPrice != null || f.maxPrice != null, f.minArea != null || f.maxArea != null,
     f.possession, f.bathrooms, f.parking, f.furnishing, f.facing, f.floors.length, f.amenities.length, f.seller,
+    f.minDeposit != null || f.maxDeposit != null, f.availableBy, f.tenants?.length, f.noBrokerage,
   ].filter(Boolean).length
 }
 
@@ -77,8 +96,9 @@ export function countFilters(filters) {
  * `area` (Search this area on the map: { north, south, east, west }) replaces the
  * city and localities while it is set; the filters and sort still apply.
  */
-export function searchParams({ city, localities, filters, sort, area }, page = 1) {
-  const f = cleanFilters(filters)
+export function searchParams({ city, localities, filters, sort, area, listingType = 'SALE' }, page = 1) {
+  const rental = listingType === 'RENT'
+  const f = cleanFilters(filters, rental)
   const edge = (value) => Math.round(Number(value) * 1e5) / 1e5
   const params = {
     city: !area && city ? city : undefined,
@@ -101,6 +121,13 @@ export function searchParams({ city, localities, filters, sort, area }, page = 1
     floor: f.floors.length ? f.floors : undefined,
     amenities: f.amenities.length ? f.amenities : undefined,
     seller: f.seller || undefined,
+    // The Rent search (the API's default is for sale, so the Buy query is as before).
+    listing_type: rental ? 'RENT' : undefined,
+    min_deposit: rental ? f.minDeposit ?? undefined : undefined,
+    max_deposit: rental ? f.maxDeposit ?? undefined : undefined,
+    available_by: rental && f.availableBy ? f.availableBy : undefined,
+    tenant: rental && f.tenants.length ? f.tenants : undefined,
+    no_brokerage: rental && f.noBrokerage ? 'true' : undefined,
     sort: sort && sort !== 'newest' ? sort : undefined,
     page: page > 1 ? page : undefined,
   }
@@ -135,13 +162,16 @@ const range = (min, max, format, t) => {
  * The chosen filters as removable chips: [{ key, label, remove(filters) -> filters }].
  * `typeLabel(code)` names a property type.
  */
-export function filterChips(filters, t, typeLabel) {
-  const f = cleanFilters(filters)
+export function filterChips(filters, t, typeLabel, rental = false) {
+  const f = cleanFilters(filters, rental)
   const chips = []
   const add = (key, label, patch) => chips.push({ key, label, remove: (current) => ({ ...current, ...patch(current) }) })
   if (f.propertyType) add('type', typeLabel(f.propertyType), () => ({ propertyType: '' }))
   f.bhk.forEach((bhk) => add(`bhk-${bhk}`, bhkLabel(t, bhk), (c) => ({ bhk: c.bhk.filter((x) => x !== bhk) })))
-  if (f.minPrice != null || f.maxPrice != null) add('price', range(f.minPrice, f.maxPrice, compactRupees, t), () => ({ minPrice: null, maxPrice: null }))
+  if (f.minPrice != null || f.maxPrice != null) {
+    const text = range(f.minPrice, f.maxPrice, compactRupees, t)
+    add('price', rental ? t('property.rent.perMonth', { amount: text }) : text, () => ({ minPrice: null, maxPrice: null }))
+  }
   if (f.minArea != null || f.maxArea != null) add('area', range(f.minArea, f.maxArea, sqft, t), () => ({ minArea: null, maxArea: null }))
   if (f.possession) add('possession', t(`property.possession.${f.possession}`), () => ({ possession: '' }))
   if (f.bathrooms) add('bath', t('property.buy.bathroomsAtLeast', { count: f.bathrooms }), () => ({ bathrooms: '' }))
@@ -150,6 +180,12 @@ export function filterChips(filters, t, typeLabel) {
   if (f.facing) add('facing', t(FACING_KEYS[f.facing]), () => ({ facing: '' }))
   f.floors.forEach((floor) => add(`floor-${floor}`, floorLabel(t, floor), (c) => ({ floors: c.floors.filter((x) => x !== floor) })))
   f.amenities.forEach((amenity) => add(`amenity-${amenity}`, t(`property.amenity.${amenity}`), (c) => ({ amenities: c.amenities.filter((x) => x !== amenity) })))
+  if (f.minDeposit != null || f.maxDeposit != null) {
+    add('deposit', `${t('property.field.security_deposit_amount')}: ${range(f.minDeposit, f.maxDeposit, compactRupees, t)}`, () => ({ minDeposit: null, maxDeposit: null }))
+  }
+  if (f.availableBy) add('avail', t('property.rent.availableBy', { date: availableOnText(f.availableBy) }), () => ({ availableBy: '' }))
+  f.tenants.forEach((code) => add(`tenant-${code}`, t(`property.tenant.${code}`), (c) => ({ tenants: c.tenants.filter((x) => x !== code) })))
+  if (f.noBrokerage) add('nobroker', t('property.brokerage.NONE'), () => ({ noBrokerage: false }))
   if (f.seller) add('seller', t('property.buy.postedByRole', { role: t(`property.buy.seller.${f.seller}`) }), () => ({ seller: '' }))
   return chips
 }

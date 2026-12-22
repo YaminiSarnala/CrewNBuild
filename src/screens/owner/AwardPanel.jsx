@@ -15,7 +15,7 @@ import { BudgetInWords, TextField } from '../../components/form'
 import { toast } from '../../components/Toast'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { formatMoney } from '../../utils/countryConfig'
-import { formatDateTime } from '../../utils/formatters'
+import { amountInput, formatDateTime } from '../../utils/formatters'
 import { useLiveRefresh } from '../../hooks/useLiveRefresh'
 import {
   acceptAwardOffer, cancelAward, confirmAwardContract, declineAward, fetchProjectAward, rejectAwardOffer, submitAwardOffer,
@@ -40,11 +40,6 @@ export function awardErrorText(error, fallback) {
   return fallback
 }
 
-const amountText = (value) => {
-  const cleaned = String(value).replace(/[^0-9.]/g, '')
-  const [whole, ...rest] = cleaned.split('.')
-  return rest.length ? `${whole}.${rest.join('')}` : whole
-}
 
 // The owner's "Negotiate" on a quotation not assigned yet: the assignment and
 // the opening counter-offer go in one request (/project-requests/assign with
@@ -107,7 +102,7 @@ export function NegotiateDialog({ visible, quotation, builderName, budget, count
         containerStyle={{ marginTop: 12, marginBottom: 4 }}
         label={t('award.negotiateModal.yourCounter')}
         value={amount}
-        onChangeText={(value) => { setAmount(amountText(value)); setAmountError('') }}
+        onChangeText={(value) => { setAmount(amountInput(value)); setAmountError('') }}
         keyboardType="decimal-pad"
         autoFocus
         error={amountError}
@@ -364,7 +359,7 @@ export default function AwardPanel({ projectId, requestId = null, onChanged }) {
             containerStyle={{ marginTop: 10, marginBottom: 4 }}
             label={t('award.form.proposedAmount')}
             value={counterAmount}
-            onChangeText={(value) => { setCounterAmount(amountText(value)); setCounterError('') }}
+            onChangeText={(value) => { setCounterAmount(amountInput(value)); setCounterError('') }}
             keyboardType="decimal-pad"
             error={counterError}
           />

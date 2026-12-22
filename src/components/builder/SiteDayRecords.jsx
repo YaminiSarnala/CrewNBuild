@@ -33,6 +33,7 @@ import { toast } from '../Toast'
 import { COLORS } from '../../theme/tokens'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { createStyles } from '../../theme/createStyles'
+import { amountInput } from '../../utils/formatters'
 
 // [field, labelKey] — the label is translated at render time.
 const COST_FIELDS = [
@@ -182,7 +183,7 @@ export function BuilderCostAdjustments({ registerId, country, onViewPlans }) {
             <Text style={styles.text7}>{t('subscription.adjust.field')}</Text>
             <SegmentTabs dense tabs={COST_FIELDS.map(([id, labelKey]) => ({ id, label: t(labelKey) }))} active={field} onChange={setField} />
             <View style={styles.view6}>
-              <LabeledInput label={t('subscription.adjust.newAmount')} value={amount} onChangeText={(value) => { setAmount(value.replace(/[^\d.]/g, '')); setErrors((current) => (current.amount ? { ...current, amount: '' } : current)) }} keyboardType="decimal-pad" error={errors.amount} />
+              <LabeledInput label={t('subscription.adjust.newAmount')} value={amount} onChangeText={(value) => { setAmount(amountInput(value)); setErrors((current) => (current.amount ? { ...current, amount: '' } : current)) }} keyboardType="decimal-pad" error={errors.amount} />
               <LabeledInput label={t('subscription.adjust.reason')} value={reason} onChangeText={(value) => { setReason(value); setErrors((current) => (current.reason ? { ...current, reason: '' } : current)) }} multiline maxLength={500} error={errors.reason} />
             </View>
             <ActionButton label={t('subscription.adjust.save')} busy={busy} onPress={submit} />

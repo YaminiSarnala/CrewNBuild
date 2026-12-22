@@ -3,6 +3,7 @@
 // option lists, how a listing loads into the form and the exact payload saved.
 // Only the screens differ on the phone; what is stored is the web's.
 import { floorCountFor } from '../../utils/floorOptions'
+import { RENTAL_DECIMAL_FIELDS, RENTAL_FIELDS, RENTAL_INTEGER_FIELDS } from './rentalTerms'
 
 // ---------------------------------------------------------------- option lists (web We … et)
 export const APPROVAL = ['YES', 'NO', 'NOT_APPLICABLE']
@@ -76,6 +77,15 @@ export function fieldsFor(type, details = {}) {
     backup_type: details.power_backup === 'PARTIAL' || details.power_backup === 'FULL',
   }
   for (const [field, shown] of Object.entries(needs)) if (!shown) fields.delete(field)
+  // A listing for rent: its terms, and the maintenance a tenant pays (any type but
+  // a plot); possession is a buyer's question, so a rental does not ask it.
+  if (String(details.listing_type || '').toUpperCase() === 'RENT') {
+    fields.delete('possession_status')
+    if (groupOf(type) !== 'plot') MAINTENANCE.forEach((field) => fields.add(field))
+    for (const field of RENTAL_FIELDS) fields.add(field)
+    if (details.brokerage_type !== 'FIXED') fields.delete('brokerage_amount')
+    if (details.brokerage_type !== 'MONTHS_OF_RENT') fields.delete('brokerage_months')
+  }
   return fields
 }
 
@@ -119,6 +129,15 @@ export function extraFormValues(listing = {}) {
   for (const field of BOOL_FIELDS) values[field] = typeof listing[field] === 'boolean' ? listing[field] : null
   values.amenities = Array.isArray(listing.amenities) ? listing.amenities : []
   values.area_unit = listing.area_unit === SQYD ? SQYD : SQFT
+  return { ...values, ...rentalFormValues(listing) }
+}
+
+/** A rental's terms as form values; empty for a listing for sale. */
+export function rentalFormValues(listing = {}) {
+  const values = {}
+  for (const field of RENTAL_FIELDS) values[field] = asText(listing[field])
+  values.is_maintenance_included = typeof listing.is_maintenance_included === 'boolean' ? listing.is_maintenance_included : null
+  values.preferred_tenants = Array.isArray(listing.preferred_tenants) ? listing.preferred_tenants : []
   return values
 }
 
@@ -179,6 +198,19 @@ export function listingPayload(details, { defaultCountry = 'India', coverImageUr
     else payload[field] = numberOrNull(details[field])
   }
   if (fields.has('area_unit')) payload.area_unit = unit
+  // A rental's terms, only for a listing for rent (a sale sends none; the server
+  // clears a rental's when it becomes one for sale). Brokerage goes as a whole.
+  for (const field of RENTAL_FIELDS) {
+    if (!fields.has(field)) continue
+    if (RENTAL_DECIMAL_FIELDS.includes(field) || RENTAL_INTEGER_FIELDS.includes(field)) payload[field] = numberOrNull(details[field])
+    else if (field === 'is_maintenance_included') payload[field] = typeof details[field] === 'boolean' ? details[field] : null
+    else if (field === 'preferred_tenants') payload[field] = details[field]?.length ? details[field] : null
+    else payload[field] = textOrNull(details[field])
+  }
+  if (fields.has('brokerage_type')) {
+    if (!fields.has('brokerage_amount')) payload.brokerage_amount = null
+    if (!fields.has('brokerage_months')) payload.brokerage_months = null
+  }
   return payload
 }
 

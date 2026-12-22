@@ -9,7 +9,7 @@
 // Strings come from the web award.* keys (mobile-only ones: mobile.dashboard.*).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLiveRefresh } from '../../hooks/useLiveRefresh'
-import { View, Text, ActivityIndicator } from 'react-native'
+import { View, Text, ActivityIndicator, AppState } from 'react-native'
 import { CircleCheckBig, CircleX, Clock, FileText, Lock, MessageSquare, CircleAlert } from 'lucide-react-native'
 import {
   acceptAwardOffer, cancelAward, confirmAwardContract, declineAward, fetchProjectAward, rejectAwardOffer, submitAwardOffer,
@@ -20,6 +20,7 @@ import { ActionButton, ConfirmDialog, LabeledInput } from './BuilderUi'
 import { toast } from '../Toast'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { createStyles } from '../../theme/createStyles'
+import { amountInput } from '../../utils/formatters'
 
 const OFFER_STATUS = { open: 'award.offerStatus.open', accepted: 'award.offerStatus.accepted', rejected: 'award.offerStatus.rejected', superseded: 'award.offerStatus.superseded', withdrawn: 'award.offerStatus.withdrawn' }
 
@@ -82,7 +83,8 @@ export default function AwardPanel({ projectId, requestId = null, onChanged, onL
     try {
       const response = await fetchProjectAward(projectId, requestId)
       if (call !== latest.current) return
-      setData(response)
+      // The same answer again (the timed re-read) keeps the screen as it is.
+      setData((current) => (JSON.stringify(current) === JSON.stringify(response) ? current : response))
       onLoadedRef.current?.(response)
     } catch {
       if (call === latest.current) setData(null)
@@ -97,7 +99,7 @@ export default function AwardPanel({ projectId, requestId = null, onChanged, onL
   // refresh: the live hint above, plus this re-read as a fallback when the
   // socket is down (the web also keeps its timed refresh).
   useEffect(() => {
-    const timer = setInterval(() => { load() }, 15000)
+    const timer = setInterval(() => { if (AppState.currentState === 'active') load() }, 30000)
     return () => clearInterval(timer)
   }, [load])
 
@@ -326,7 +328,7 @@ export default function AwardPanel({ projectId, requestId = null, onChanged, onL
             {openOffer && !openIsMine ? t('award.form.ownerOffer') : t('award.currentAgreed')}: <Text style={styles.text20}>{money(theirCurrent)}</Text>
             {myPrevious ? <Text> · {t('award.form.yourPrevious')}: <Text style={styles.text20}>{money(myPrevious.amount)}</Text></Text> : null}
           </Text>
-          <LabeledInput label={t('award.form.proposedAmount')} value={counterAmount} onChangeText={(value) => { setCounterAmount(value.replace(/[^\d.]/g, '')); if (amountError) setAmountError('') }} keyboardType="numeric" placeholder={t('dash.common.amount')} error={amountError} />
+          <LabeledInput label={t('award.form.proposedAmount')} value={counterAmount} onChangeText={(value) => { setCounterAmount(amountInput(value)); if (amountError) setAmountError('') }} keyboardType="numeric" placeholder={t('dash.common.amount')} error={amountError} />
           {Number(counterAmount) > 0 ? <Text style={styles.text21}>{money(counterAmount)}</Text> : null}
           <LabeledInput label={t('award.form.reason')} value={counterNote} onChangeText={setCounterNote} multiline maxLength={1000} placeholder={t('mobile.dashboard.award.reasonPlaceholder')} />
           <View style={styles.view18}>

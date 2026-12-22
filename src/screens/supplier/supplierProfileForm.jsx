@@ -32,6 +32,7 @@ import {
 } from './supplierKinds'
 import { COLORS } from '../../theme/tokens'
 import { createStyles } from '../../theme/createStyles'
+import { useIndiaPincodeInput } from '../../utils/indiaPincode'
 
 const uploadedUrl = (uploaded) => uploaded?.url || uploaded?.file_url || uploaded?.path || ''
 
@@ -265,6 +266,8 @@ function Chip({ label, on, onPress }) {
 // Complete Profile has no gallery, as on the web.
 export function SupplierProfileFields({ state, email, addEmail = false, showGallery = false }) {
   const { t } = useLanguage()
+  // India PIN field: a letter, symbol or 7th digit is refused whole (utils/indiaPincode).
+  const pin = useIndiaPincodeInput()
   const { form, update, locations, setLocation, supplies, toggleSupply, documents, uploadDocument, uploading, gallery, uploadGallery, errors, kind, savedCategory, country, pincodeLookup, branch, setBranch } = state
   const text = supplierTextKeys(kind)
   const india = isIndia(country)
@@ -300,11 +303,11 @@ export function SupplierProfileFields({ state, email, addEmail = false, showGall
         <LabeledInput
           label={`${t('ps.pincode')} *`}
           value={form.pincode}
-          onChangeText={(value) => update('pincode', value.replace(/\D/g, '').slice(0, india ? 6 : 10))}
+          onChangeText={(value) => (india ? pin.take(value, (next) => update('pincode', next)) : update('pincode', value.replace(/\D/g, '').slice(0, 10)))}
           keyboardType="number-pad"
-          maxLength={india ? 6 : 10}
+          maxLength={india ? undefined : 10}
           placeholder="500001"
-          error={errors.pincode}
+          error={errors.pincode || (india && pin.refused ? t('location.invalid') : undefined)}
         />
         {!errors.pincode ? <PincodeAreaHint lookupState={pincodeLookup} selectedBranch={branch} onSelectBranch={setBranch} /> : null}
         <LabeledInput label={`${t('ps.address')} *`} value={form.address} onChangeText={(value) => update('address', value)} maxLength={500} placeholder={t('ps.addressPlaceholder')} error={errors.address} />

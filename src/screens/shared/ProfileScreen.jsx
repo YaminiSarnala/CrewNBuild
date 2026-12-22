@@ -29,6 +29,7 @@ import { useResponsive } from '../../hooks/useResponsive'
 import { useComingSoon, SoonTag } from '../../components/ComingSoon'
 import { COMING_SOON } from '../../config/modules'
 import { createStyles } from '../../theme/createStyles'
+import { useIndiaPincodeInput } from '../../utils/indiaPincode'
 
 const ROLE_LABELS = { OWNER: 'House Owner', CONTRACTOR: 'Builder', SUPPLIER: 'Supplier', ENGINEER: 'Site Engineer' }
 
@@ -66,6 +67,8 @@ export default function ProfileScreen({ navigation }) {
   const dispatch = useDispatch()
   const user = useSelector((state) => state.auth.user)
   const { t, td } = useLanguage()
+  // India PIN field: a letter, symbol or 7th digit is refused whole (utils/indiaPincode).
+  const pin = useIndiaPincodeInput()
   const comingSoon = useComingSoon()
   const { markSectionRead } = useNotifications()
   const { gutter } = useResponsive()
@@ -216,11 +219,11 @@ export default function ProfileScreen({ navigation }) {
               <Input
                 label="Pincode *"
                 value={draft.pincode}
-                onChangeText={(value) => change('pincode', value.replace(/\D/g, '').slice(0, india ? 6 : 10))}
+                onChangeText={(value) => (india ? pin.take(value, (next) => change('pincode', next)) : change('pincode', value.replace(/\D/g, '').slice(0, 10)))}
                 placeholder={india ? '6 digit pincode' : 'Postal code'}
                 keyboardType="number-pad"
-                maxLength={india ? 6 : 10}
-                error={errors.pincode}
+                maxLength={india ? undefined : 10}
+                error={errors.pincode || (india && pin.refused ? t('location.invalid') : undefined)}
               />
               {phoneCheckNeeded ? <PhoneCodeCheck phone={digitsOf(draft.phone)} onVerifiedChange={setPhoneToken} /> : null}
               {!errors.pincode ? <PincodeAreaHint lookupState={pincodeLookup} selectedBranch={branch} onSelectBranch={setBranch} /> : null}

@@ -11,6 +11,8 @@ import {
   PROPERTY_TYPES, SELLERS, SORTS, bhkLabel, cleanFilters, compactRupees, countFilters, emptyFilters, floorLabel, sqft,
   visibleFilters,
 } from './buySearch'
+import { DEPOSIT_STOPS, PREFERRED_TENANTS, RENT_STOPS } from './rentalTerms'
+import { DateField } from '../form'
 import { COLORS } from '../../theme/tokens'
 import { createStyles } from '../../theme/createStyles'
 
@@ -73,7 +75,7 @@ function Choices({ options, value, onChange, multi = false, any }) {
 }
 
 /** Minimum / Maximum as two rows of steps; null = no limit. */
-function MinMax({ stops, min, max, format, onChange }) {
+function MinMax({ stops, min, max, format, onChange, minLabel, maxLabel }) {
   const { t } = useLanguage()
   const reversed = min != null && max != null && min > max
   const row = (label, current, noneLabel, set) => (
@@ -87,8 +89,8 @@ function MinMax({ stops, min, max, format, onChange }) {
   )
   return (
     <>
-      {row(t('property.buy.minPrice'), min, t('property.buy.noMin'), (value) => onChange(value, max))}
-      {row(t('property.buy.maxPrice'), max, t('property.buy.noMax'), (value) => onChange(min, value))}
+      {row(minLabel || t('property.buy.minPrice'), min, t('property.buy.noMin'), (value) => onChange(value, max))}
+      {row(maxLabel || t('property.buy.maxPrice'), max, t('property.buy.noMax'), (value) => onChange(min, value))}
       {reversed ? <Text style={styles.warn}>{t('property.buy.priceReversed')}</Text> : null}
     </>
   )
@@ -120,20 +122,64 @@ export function BhkChoices({ filters, setFilters }) {
   const { t } = useLanguage()
   return <Choices multi options={BHK_OPTIONS.map((id) => ({ id, label: bhkLabel(t, id) }))} value={filters.bhk} onChange={(bhk) => setFilters({ ...filters, bhk })} />
 }
-export function BudgetChoices({ filters, setFilters }) {
-  return <MinMax stops={PRICE_STOPS} min={filters.minPrice} max={filters.maxPrice} format={compactRupees} onChange={(minPrice, maxPrice) => setFilters({ ...filters, minPrice, maxPrice })} />
+/** The price range; on the Rent search, the monthly rent. */
+export function BudgetChoices({ filters, setFilters, rental = false }) {
+  return (
+    <MinMax
+      stops={rental ? RENT_STOPS : PRICE_STOPS}
+      min={filters.minPrice}
+      max={filters.maxPrice}
+      format={compactRupees}
+      onChange={(minPrice, maxPrice) => setFilters({ ...filters, minPrice, maxPrice })}
+    />
+  )
+}
+
+/** The Rent search's own filters: deposit, available by, preferred tenants, no brokerage. */
+function RentSections({ filters, set }) {
+  const { t } = useLanguage()
+  return (
+    <>
+      <Section title={t('property.field.security_deposit_amount')}>
+        <MinMax
+          stops={DEPOSIT_STOPS}
+          min={filters.minDeposit}
+          max={filters.maxDeposit}
+          format={compactRupees}
+          minLabel={t('property.rent.minDepositLabel')}
+          maxLabel={t('property.rent.maxDepositLabel')}
+          onChange={(minDeposit, maxDeposit) => set({ minDeposit, maxDeposit })}
+        />
+      </Section>
+      <Section title={t('property.rent.availableByTitle')}>
+        <DateField label="" value={filters.availableBy} onChange={(availableBy) => set({ availableBy: availableBy || '' })} placeholder={t('property.rent.availableByTitle')} containerStyle={{ marginBottom: 0 }} />
+      </Section>
+      <Section title={t('property.field.preferred_tenants')}>
+        <Choices
+          multi
+          options={PREFERRED_TENANTS.filter((code) => code !== 'ANY').map((id) => ({ id, label: t(`property.tenant.${id}`) }))}
+          value={filters.tenants || []}
+          onChange={(tenants) => set({ tenants: PREFERRED_TENANTS.filter((code) => tenants.includes(code)) })}
+        />
+      </Section>
+      <Section title={t('property.field.brokerage')}>
+        <View style={styles.chips}><Chip label={t('property.brokerage.NONE')} on={Boolean(filters.noBrokerage)} onPress={() => set({ noBrokerage: !filters.noBrokerage })} /></View>
+      </Section>
+    </>
+  )
 }
 
 /** Every filter section, the ones the chosen type has. */
-function FilterSections({ filters, setFilters, typeLabel }) {
+function FilterSections({ filters, setFilters, typeLabel, rental }) {
   const { t } = useLanguage()
-  const show = visibleFilters(filters.propertyType)
+  const show = visibleFilters(filters.propertyType, rental)
   const set = (patch) => setFilters({ ...filters, ...patch })
   return (
     <>
       <Section title={t('property.type')}><TypeChoices filters={filters} setFilters={setFilters} typeLabel={typeLabel} /></Section>
       {show.bhk ? <Section title={t('property.buy.bhk')}><BhkChoices filters={filters} setFilters={setFilters} /></Section> : null}
-      <Section title={t('property.buy.priceRange')}><BudgetChoices filters={filters} setFilters={setFilters} /></Section>
+      <Section title={t(rental ? 'property.rent.rentRange' : 'property.buy.priceRange')}><BudgetChoices filters={filters} setFilters={setFilters} rental={rental} /></Section>
+      {rental ? <RentSections filters={filters} set={set} /> : null}
       {show.area ? (
         <Section title={t('property.buy.areaRange')}>
           <MinMax stops={AREA_STOPS} min={filters.minArea} max={filters.maxArea} format={sqft} onChange={(minArea, maxArea) => set({ minArea, maxArea })} />
@@ -185,7 +231,7 @@ function FilterSections({ filters, setFilters, typeLabel }) {
  * Full screen. Changes stay a draft until "Show N properties"; `countFor(filters)`
  * resolves the number of results for a draft (shown on that button).
  */
-export function FiltersModal({ visible, filters, onApply, onClose, countFor, typeLabel }) {
+export function FiltersModal({ visible, filters, onApply, onClose, countFor, typeLabel, rental = false }) {
   const { t } = useLanguage()
   const insets = useSafeAreaInsets()
   const [draft, setDraft] = useState(filters)
@@ -210,9 +256,10 @@ export function FiltersModal({ visible, filters, onApply, onClose, countFor, typ
     return () => clearTimeout(timer)
   }, [draft, visible]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const chosen = countFilters(cleanFilters(draft))
+  const chosen = countFilters(cleanFilters(draft, rental))
   const reversed = (draft.minPrice != null && draft.maxPrice != null && draft.minPrice > draft.maxPrice)
     || (draft.minArea != null && draft.maxArea != null && draft.minArea > draft.maxArea)
+    || (draft.minDeposit != null && draft.maxDeposit != null && draft.minDeposit > draft.maxDeposit)
   const showLabel = count == null ? t('property.buy.searching') : count === 1 ? t('property.buy.showOne') : t('property.buy.showCount', { count })
 
   return (
@@ -228,11 +275,11 @@ export function FiltersModal({ visible, filters, onApply, onClose, countFor, typ
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={styles.pageBody}>
-          <FilterSections filters={draft} setFilters={setDraft} typeLabel={typeLabel} />
+          <FilterSections filters={draft} setFilters={setDraft} typeLabel={typeLabel} rental={rental} />
         </ScrollView>
         <View style={[styles.pageFooter, { paddingBottom: Math.max(insets.bottom, 12) }]}>
           <Pressable
-            onPress={() => onApply(cleanFilters(draft))}
+            onPress={() => onApply(cleanFilters(draft, rental))}
             disabled={reversed}
             accessibilityRole="button"
             style={({ pressed }) => [styles.primary, reversed ? styles.dim : null, pressed ? { opacity: 0.85 } : null]}
@@ -264,11 +311,11 @@ export function SortSheet({ visible, sort, onChange, onClose }) {
 }
 
 /** BHK / Budget / Type in a small sheet, with Apply. `kind`: 'bhk' | 'budget' | 'type'. */
-export function QuickFilterSheet({ kind, filters, onApply, onClose, typeLabel }) {
+export function QuickFilterSheet({ kind, filters, onApply, onClose, typeLabel, rental = false }) {
   const { t } = useLanguage()
   const [draft, setDraft] = useState(filters)
   useEffect(() => { if (kind) setDraft(filters) }, [kind]) // eslint-disable-line react-hooks/exhaustive-deps
-  const titles = { bhk: t('property.buy.bhk'), budget: t('property.buy.priceRange'), type: t('property.type') }
+  const titles = { bhk: t('property.buy.bhk'), budget: t(rental ? 'property.rent.rentRange' : 'property.buy.priceRange'), type: t('property.type') }
   const reversed = draft.minPrice != null && draft.maxPrice != null && draft.minPrice > draft.maxPrice
   return (
     <BottomSheet
@@ -276,13 +323,13 @@ export function QuickFilterSheet({ kind, filters, onApply, onClose, typeLabel })
       title={titles[kind] || ''}
       onClose={onClose}
       footer={(
-        <Pressable onPress={() => onApply(cleanFilters(draft))} disabled={reversed} accessibilityRole="button" style={[styles.primary, reversed ? styles.dim : null]}>
+        <Pressable onPress={() => onApply(cleanFilters(draft, rental))} disabled={reversed} accessibilityRole="button" style={[styles.primary, reversed ? styles.dim : null]}>
           <Text style={styles.primaryText}>{t('shop.eo.applyFilters')}</Text>
         </Pressable>
       )}
     >
       {kind === 'bhk' ? <BhkChoices filters={draft} setFilters={setDraft} /> : null}
-      {kind === 'budget' ? <BudgetChoices filters={draft} setFilters={setDraft} /> : null}
+      {kind === 'budget' ? <BudgetChoices filters={draft} setFilters={setDraft} rental={rental} /> : null}
       {kind === 'type' ? <TypeChoices filters={draft} setFilters={setDraft} typeLabel={typeLabel} /> : null}
     </BottomSheet>
   )

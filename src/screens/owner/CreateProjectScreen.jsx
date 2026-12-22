@@ -35,6 +35,8 @@ import { userCountry } from '../../utils/countryConfig'
 import { COLORS } from '../../theme/tokens'
 import { apiDetail, countryText, money, projectScheduleProblem } from './ownerHelpers'
 import { createStyles } from '../../theme/createStyles'
+import { useIndiaPincodeInput } from '../../utils/indiaPincode'
+import { amountInput } from '../../utils/formatters'
 
 // Two place names are the same place when they differ only in case, spacing,
 // punctuation or "&" for "and" ("Jammu & Kashmir" / "Jammu and Kashmir").
@@ -93,6 +95,8 @@ export default function CreateProjectScreen({ navigation }) {
   // Full-screen pages draw under the Android navigation buttons; keep the end clear of them.
   const insets = useSafeAreaInsets()
   const { t, td } = useLanguage()
+  // India PIN field: a letter, symbol or 7th digit is refused whole (utils/indiaPincode).
+  const pin = useIndiaPincodeInput()
   const { gutter, isTablet } = useResponsive()
   const user = useSelector((state) => state.auth.user)
   const defaultCountry = userCountry(user)
@@ -430,12 +434,12 @@ export default function CreateProjectScreen({ navigation }) {
               <TextField
                 label={t('dash.common.pincode')}
                 value={projectDetails.pincode}
-                onChangeText={handlePincodeChange}
+                onChangeText={(value) => (isIndiaProject ? pin.take(value, handlePincodeChange) : handlePincodeChange(value))}
                 placeholder={t('dash.common.pincode')}
                 keyboardType="number-pad"
-                maxLength={isIndiaProject ? 6 : 5}
-                invalid={stateMismatch}
-                error={stateMismatch ? t('location.stateMismatch') : errors.pincode}
+                maxLength={isIndiaProject ? undefined : 5}
+                invalid={stateMismatch || (isIndiaProject && pin.refused)}
+                error={stateMismatch ? t('location.stateMismatch') : errors.pincode || (isIndiaProject && pin.refused ? t('location.invalid') : undefined)}
               />
               {/* Every branch under the pincode until one is chosen (the
                   choice then shows in the Postal branch field); outside India,
@@ -593,7 +597,7 @@ export default function CreateProjectScreen({ navigation }) {
               <TextField
                 label={t('dash.common.budget')}
                 value={String(projectDetails.budget)}
-                onChangeText={(value) => updateProjectField('budget', numericText(value))}
+                onChangeText={(value) => updateProjectField('budget', amountInput(value))}
                 placeholder={t('dash.common.budget')}
                 keyboardType="decimal-pad"
               />

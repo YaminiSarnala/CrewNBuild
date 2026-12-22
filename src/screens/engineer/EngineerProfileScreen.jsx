@@ -27,6 +27,7 @@ import { ActionButton, LabeledInput, Section, SelectChip, StackScreenShell } fro
 import { toast } from '../../components/Toast'
 import { ink, line, soft } from '../../theme/tint'
 import { createStyles } from '../../theme/createStyles'
+import { useIndiaPincodeInput } from '../../utils/indiaPincode'
 
 function buildForm(user, profile) {
   return {
@@ -56,6 +57,8 @@ function DetailRow({ label, value, required = false }) {
 
 export default function EngineerProfileScreen({ navigation }) {
   const { t, td } = useLanguage()
+  // India PIN field: a letter, symbol or 7th digit is refused whole (utils/indiaPincode).
+  const pin = useIndiaPincodeInput()
   const dispatch = useDispatch()
   const user = useSelector((state) => state.auth.user)
   const profile = user?.engineer_profile || {}
@@ -170,7 +173,7 @@ export default function EngineerProfileScreen({ navigation }) {
               <LabeledInput label={`${t('dash.common.email')}${mark('email')}`} value={user?.email || ''} error={errors.email} editable={false} />
               <LabeledInput label={`${t('dash.common.phone')}${mark('phone')}`} value={form.phone} error={errors.phone} keyboardType="phone-pad" onChangeText={(value) => update('phone')(value.replace(/\D/g, '').slice(-10))} />
               <LabeledInput label={`${t('dash.common.address')}${mark('address')}`} value={form.address} error={errors.address} onChangeText={update('address')} />
-              <LabeledInput label={`${t('dash.common.pincode')}${mark('pincode')}`} value={form.pincode} error={errors.pincode} keyboardType="number-pad" onChangeText={(value) => update('pincode')(value.replace(/\D/g, '').slice(-6))} />
+              <LabeledInput label={`${t('dash.common.pincode')}${mark('pincode')}`} value={form.pincode} error={errors.pincode || (pin.refused ? t('location.invalid') : undefined)} keyboardType="number-pad" onChangeText={(value) => pin.take(value, update('pincode'))} />
               <PincodeAreaHint lookupState={lookupState} />
               <LabeledInput label={t('dash.engineer.experienceYears')} value={form.experience_years} error={errors.experience_years} keyboardType="number-pad" onChangeText={(value) => update('experience_years')(value.replace(/\D/g, ''))} />
               <LabeledInput label={t('dash.engineer.qualification')} value={form.qualification} error={errors.qualification} placeholder={t('ps.eng.qualificationPlaceholder')} onChangeText={update('qualification')} />

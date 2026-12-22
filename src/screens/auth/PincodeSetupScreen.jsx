@@ -24,6 +24,7 @@ import { useLanguage } from '../../i18n/LanguageContext'
 import { PrimaryButton, GhostButton, GlassCard } from '../../components/ui'
 import { toast } from '../../components/Toast'
 import { createStyles } from '../../theme/createStyles'
+import { useIndiaPincodeInput } from '../../utils/indiaPincode'
 
 export default function PincodeSetupScreen({ navigation }) {
   const dispatch = useDispatch()
@@ -44,6 +45,8 @@ export default function PincodeSetupScreen({ navigation }) {
   }
   const [areaDetails, setAreaDetails] = useState(null)
   const { t } = useLanguage()
+  // India PIN field: a letter, symbol or 7th digit is refused whole (utils/indiaPincode).
+  const pin = useIndiaPincodeInput()
   // The pincode the last lookup was for, so a slow answer for an older one is dropped.
   const lookedUp = useRef('')
 
@@ -169,22 +172,21 @@ if (branches.length === 1) {
 
             <TextInput
               value={pincode}
-              onChangeText={(value) => {
-                setPincode(value.replace(/\D/g, '').slice(0, 6))
+              onChangeText={(value) => pin.take(value, (next) => {
+                setPincode(next)
                 setAreas([])
                 setSelectedArea('')
                 setAreaDetails(null)
                 setError('')
-              }}
+              })}
               placeholder="6-digit pincode"
               keyboardType="number-pad"
-              maxLength={6}
               accessibilityLabel="6-digit pincode"
-              style={[styles.textInput, error ? styles.textInputInvalid : null, { fontSize: 16 }]}
+              style={[styles.textInput, error || pin.refused ? styles.textInputInvalid : null, { fontSize: 16 }]}
             />
-            {error ? (
+            {error || pin.refused ? (
               <Text accessibilityRole="alert" style={styles.fieldError}>
-                {error}
+                {error || t('location.invalid')}
               </Text>
             ) : null}
 

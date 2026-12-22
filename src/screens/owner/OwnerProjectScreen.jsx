@@ -52,6 +52,7 @@ import { createStyles } from '../../theme/createStyles'
 import { rememberOwnerProject } from './lastOwnerProject'
 import { ComingSoonPanel, SoonTag } from '../../components/ComingSoon'
 import { COMING_SOON } from '../../config/modules'
+import { amountInput } from '../../utils/formatters'
 
 // Project tabs whose module is not live yet: the tab stays, its body says so.
 const SOON_TABS = { siteEngineer: COMING_SOON.siteEngineer && 'siteEngineer', suppliers: COMING_SOON.marketplace && 'marketplace' }
@@ -216,7 +217,7 @@ function OverviewEditForm({ project, onSaved, onCancel, focusLandArea = false })
           containerStyle={{ flex: 1 }}
           label={t('dash.common.originalBudget')}
           value={draft.budget}
-          onChangeText={(value) => update('budget', numericText(value))}
+          onChangeText={(value) => update('budget', amountInput(value))}
           keyboardType="decimal-pad"
         />
         <TextField

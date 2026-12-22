@@ -5,7 +5,10 @@
 //
 //   Buy   BuyBrowse: the web's search (city, localities, every filter, sort,
 //         pages) in the phone's own layout; cards with a photo carousel.
-//   Sell  the signed-in seller's own listings. Add Property opens the form.
+//   Sell  the signed-in seller's own listings. Two cards, Sell Property and Rent
+//         Property, open the form for sale or for monthly rent.
+//   Rent  the same search as Buy over listings for rent (BuyBrowse RENT), with
+//         its own place, filters and monthly-rent ranges.
 // Tapping a card (or View Details) opens the listing full screen
 // (PropertyDetailScreen): there a buyer sends an enquiry with an optional offer,
 // and the seller edits it, moves its status or deletes it. The lists reload
@@ -14,12 +17,12 @@
 // Seller contact is shown only when the server says so (can_view_contact).
 // Every photo is loaded with the sign-in header (imageSource): /files/ answers
 // "Authentication required" otherwise.
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import { useSelector } from 'react-redux'
 import {
-  Bath, BedDouble, Camera, Compass, Eye, Phone, Layers, MapPin, Maximize2, Plus, Search, SlidersHorizontal, Sofa, Store,
+  Bath, BedDouble, Camera, ChevronRight, Compass, Eye, KeyRound, Phone, Layers, MapPin, Maximize2, Search, SlidersHorizontal, Sofa, Store,
 } from 'lucide-react-native'
 import { fetchMyPropertyListings } from '../../api/properties'
 import { ActionButton, SegmentTabs } from '../builder/BuilderUi'
@@ -27,9 +30,9 @@ import {
   PhotoCarousel, STATUS_LABEL_KEYS, STATUS_TONES, areaLabel, bhkLabel, codeLabel, facingLabel, galleryOf, readableCode,
 } from './propertyListingParts'
 import { useLanguage } from '../../i18n/LanguageContext'
-import { formatMoney } from '../../utils/countryConfig'
 import { formatNumber } from '../../utils/formatters'
 import BuyBrowse from './BuyBrowse'
+import { LISTING_RENT, LISTING_SALE, priceText } from './rentalTerms'
 import OwnerContactSheet from './OwnerContactSheet'
 import { ListingCardsSkeleton } from './PropertySkeletons'
 import { COLORS } from '../../theme/tokens'
@@ -55,8 +58,8 @@ function ListingCard({ listing, browse, onOpen, onContact }) {
   const showStatus = !browse && listing.status && listing.status !== 'LISTED'
 
   return (
-    <Pressable onPress={onOpen} style={styles.card}>
-      <PhotoCarousel images={gallery} height={190} onPressPhoto={onOpen} showCounter={false}>
+    <Pressable onPress={onOpen} style={({ pressed }) => [styles.card, pressed ? styles.cardPressed : null]}>
+      <PhotoCarousel images={gallery} height={190} onPressPhoto={onOpen} showCounter={false} lazy>
         <View pointerEvents="none" style={styles.cardTagsLeft}>
           <Text style={[styles.tag, { backgroundColor: '#059669', color: '#ffffff' }]}>
             {codeLabel(t, 'property.listing', listing.listing_type, td) || t('property.listing.SALE')}
@@ -89,7 +92,7 @@ function ListingCard({ listing, browse, onOpen, onContact }) {
           </View>
         ) : null}
         <View style={styles.rowBetween}>
-          <Text style={styles.price}>{formatMoney(listing.price, listing.country)}</Text>
+          <Text style={styles.price}>{priceText(t, listing)}</Text>
           {listing.is_negotiable ? <Text style={styles.negotiable}>{t('property.negotiable')}</Text> : null}
         </View>
         <Text style={styles.cardTitle} numberOfLines={1}>{td(listing.title)}</Text>
@@ -119,6 +122,38 @@ function ListingCard({ listing, browse, onOpen, onContact }) {
   )
 }
 
+// ---------------------------------------------------------------- Sell: the two ways to list
+
+/** Sell Property (for sale: buyers find it on Buy) and Rent Property (tenants find it on Rent). */
+function SellChoices({ onChoose }) {
+  const { t } = useLanguage()
+  const choices = [
+    { type: LISTING_SALE, Icon: Store, title: 'property.sell.saleTitle', text: 'property.sell.saleText', action: 'property.sell.saleAction' },
+    { type: LISTING_RENT, Icon: KeyRound, title: 'property.sell.rentTitle', text: 'property.sell.rentText', action: 'property.sell.rentAction' },
+  ]
+  return (
+    <View style={styles.choices} accessibilityLabel={t('property.sell.choices')}>
+      {choices.map(({ type, Icon, title, text, action }) => (
+        <Pressable
+          key={type}
+          onPress={() => onChoose(type)}
+          accessibilityRole="button"
+          accessibilityLabel={t(action)}
+          style={({ pressed }) => [styles.choice, pressed ? { opacity: 0.85 } : null]}
+        >
+          <View style={styles.choiceIcon}><Icon size={18} color={COLORS.brand[700]} /></View>
+          <Text style={styles.choiceTitle} numberOfLines={1}>{t(title)}</Text>
+          <Text style={styles.choiceText} numberOfLines={3}>{t(text)}</Text>
+          <View style={styles.choiceAction}>
+            <Text style={styles.choiceActionText} numberOfLines={1}>{t(action)}</Text>
+            <ChevronRight size={14} color="#ffffff" />
+          </View>
+        </Pressable>
+      ))}
+    </View>
+  )
+}
+
 // ---------------------------------------------------------------- the hub
 
 /**
@@ -137,6 +172,10 @@ export default function PropertyBuySellHub({
   const [contactListing, setContactListing] = useState(null)
   const tab = controlledTab || ownTab
   const setTab = (next) => { setOwnTab(next); onTabChange?.(next) }
+  // Buy and Rent each keep their own search: once opened, a search tab stays
+  // mounted (hidden) so coming back finds it as it was left.
+  const [opened, setOpened] = useState(() => ({ [initialTab]: true }))
+  useEffect(() => { setOpened((current) => (current[tab] ? current : { ...current, [tab]: true })) }, [tab])
 
   // --- Sell
   const [myListings, setMyListings] = useState([])
@@ -161,12 +200,28 @@ export default function PropertyBuySellHub({
   }, [tab, loadMine]))
 
   // The listing opens full screen (PropertyDetailScreen).
+  // One tap opens a property: View Details, the photo, the card or the map preview
+  // are ignored after that until this screen is back in view (no double pages).
+  const opening = useRef(false)
+  useFocusEffect(useCallback(() => { opening.current = false }, []))
   const openDetail = (listing) => {
+    if (opening.current) return
+    opening.current = true
     navigation.navigate('PropertyDetail', { listingId: listing.id, listing, projects, defaultCountry })
+    // If the page did not open (this screen is still in view), taps work again.
+    setTimeout(() => { if (navigation.isFocused()) opening.current = false }, 1500)
   }
 
-  // Add property opens the form full screen (PropertyFormScreen).
-  const addProperty = () => navigation.navigate('PropertyForm', { projects, defaultCountry })
+  // Sell Property / Rent Property open the form full screen (PropertyFormScreen).
+  const addProperty = (listingType = LISTING_SALE) => navigation.navigate('PropertyForm', { projects, defaultCountry, listingType })
+  const searchCard = (listing) => (
+    <ListingCard
+      listing={listing}
+      browse
+      onOpen={() => openDetail(listing)}
+      onContact={String(listing.seller_id) === String(currentUserId) ? null : setContactListing}
+    />
+  )
 
   const typeLabel = (type) => codeLabel(t, 'property.type', type, td) || t('property.property')
 
@@ -176,7 +231,11 @@ export default function PropertyBuySellHub({
         <View style={styles.tabRow}>
           <View style={{ flex: 1 }}>
             <SegmentTabs
-              tabs={[{ id: 'buy', label: t('property.tab.buy'), icon: Search }, { id: 'sell', label: t('property.tab.sell'), icon: Store }]}
+              tabs={[
+                { id: 'buy', label: t('property.tab.buy'), icon: Search },
+                { id: 'sell', label: t('property.tab.sell'), icon: Store },
+                { id: 'rent', label: t('property.tab.rent'), icon: KeyRound },
+              ]}
               active={tab}
               onChange={setTab}
             />
@@ -184,27 +243,20 @@ export default function PropertyBuySellHub({
         </View>
       ) : null}
 
-      {tab === 'buy' ? (
-        <BuyBrowse
-          typeLabel={typeLabel}
-          onOpenListing={openDetail}
-          renderCard={(listing) => (
-            <ListingCard
-              listing={listing}
-              browse
-              onOpen={() => openDetail(listing)}
-              onContact={String(listing.seller_id) === String(currentUserId) ? null : setContactListing}
-            />
-          )}
-        />
-      ) : (
-        <View>
-          <ActionButton
-            icon={Plus}
-            label={t('property.addProperty')}
-            onPress={addProperty}
-            style={{ marginBottom: 12 }}
+      {['buy', 'rent'].map((id) => (opened[id] ? (
+        <View key={id} style={tab === id ? null : styles.hidden}>
+          <BuyBrowse
+            listingType={id === 'rent' ? LISTING_RENT : LISTING_SALE}
+            active={tab === id}
+            typeLabel={typeLabel}
+            onOpenListing={openDetail}
+            renderCard={searchCard}
           />
+        </View>
+      ) : null))}
+      {tab === 'sell' ? (
+        <View>
+          <SellChoices onChoose={addProperty} />
           {loadingMine && !myListings.length ? (
             <ListingCardsSkeleton count={2} manage />
           ) : myListings.length ? (
@@ -213,7 +265,7 @@ export default function PropertyBuySellHub({
             <Empty Icon={Store} title={t('property.empty.mineTitle')} message={t('property.empty.mineMessage')} />
           )}
         </View>
-      )}
+      ) : null}
 
       <OwnerContactSheet listing={contactListing} onClose={() => setContactListing(null)} />
     </View>
@@ -232,7 +284,17 @@ function Empty({ Icon, title, message }) {
 
 const styles = createStyles((c) => ({
   tabRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
+  hidden: { display: 'none' },
 
+  choices: { marginBottom: 14, flexDirection: 'row', gap: 10 },
+  choice: { flex: 1, minWidth: 0, borderRadius: 16, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, padding: 12 },
+  choiceIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: c.brandSoft },
+  choiceTitle: { marginTop: 8, fontSize: 14.5, fontFamily: 'Manrope_800ExtraBold', color: c.text },
+  choiceText: { marginTop: 3, minHeight: 48, fontSize: 11.5, lineHeight: 16, fontFamily: 'Inter_400Regular', color: c.textMuted },
+  choiceAction: { marginTop: 10, height: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 10, backgroundColor: '#1a5038', paddingHorizontal: 8 },
+  choiceActionText: { flexShrink: 1, fontSize: 12.5, fontFamily: 'Inter_700Bold', color: '#ffffff' },
+
+  cardPressed: { opacity: 0.9, transform: [{ scale: 0.985 }] },
   card: { marginBottom: 14, overflow: 'hidden', borderRadius: 18, borderWidth: 1, borderColor: c.border, backgroundColor: c.card },
   cardTagsLeft: { position: 'absolute', left: 12, top: 12, gap: 6, alignItems: 'flex-start' },
   tag: { overflow: 'hidden', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, fontSize: 11, fontWeight: '700' },

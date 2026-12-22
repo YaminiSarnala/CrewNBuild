@@ -33,7 +33,7 @@ import {
   ActionButton, InfoRow, Notice, SearchBox, Section, SegmentTabs, SelectChip, SheetModal,
 } from '../../components/builder/BuilderUi'
 import { properName, properPlace } from '../../utils/displayName'
-import { formatRelativeTime } from '../../utils/formatters'
+import { amountInput, formatRelativeTime } from '../../utils/formatters'
 import { toast } from '../../components/Toast'
 import {
   apiErrorText, asList, buildingTypeText, clientRequestState, findClientRequest, money,
@@ -45,6 +45,7 @@ import { createStyles } from '../../theme/createStyles'
 import { ink, soft } from '../../theme/tint'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { BUSINESS_TYPE_KEYS, FLOOR_TYPE_KEYS, SUPPLIER_CATEGORY_KEYS, optionLabel } from '../../i18n/optionKeys'
+import { useIndiaPincodeInput } from '../../utils/indiaPincode'
 
 const receiverOf = (client, requestType) => (
   requestType === 'CONTRACTOR_TO_OWNER'
@@ -503,7 +504,7 @@ export default function ContractorLeadsScreen({ navigation }) {
                   <Text style={styles.text26}>{t('dash.contractor.quotationOptional')}</Text>
                   <TextInput
                     value={sendAmount}
-                    onChangeText={(value) => setSendAmount(value.replace(/\D/g, ''))}
+                    onChangeText={(value) => setSendAmount(amountInput(value.replace(/\D/g, '')))}
                     keyboardType="number-pad"
                     placeholder={t('ui.contractor.quotationPlaceholder')}
                     placeholderTextColor={COLORS.slate[400]}
@@ -734,6 +735,8 @@ function ClientDetails({ client, state, stateLabel, note, onSend }) {
 /** Change the pincode the leads are matched on (web LocationLeadsPrompt). */
 export function LocationSheet({ visible, currentPincode, onClose, onSaved }) {
     const { t } = useLanguage()
+    // India PIN field: a letter, symbol or 7th digit is refused whole (utils/indiaPincode).
+    const pin = useIndiaPincodeInput()
   const [pincode, setPincode] = useState(currentPincode)
   const [areas, setAreas] = useState([])
   const [areaDetails, setAreaDetails] = useState(null)
@@ -801,16 +804,15 @@ export function LocationSheet({ visible, currentPincode, onClose, onSaved }) {
       <View style={styles.view19}>
         <TextInput
           value={pincode}
-          onChangeText={(value) => { setPincode(value.replace(/\D/g, '')); setAreas([]); setAreaDetails(null); setSelectedArea(''); setErrors({}) }}
+          onChangeText={(value) => pin.take(value, (next) => { setPincode(next); setAreas([]); setAreaDetails(null); setSelectedArea(''); setErrors({}) })}
           keyboardType="number-pad"
-          maxLength={6}
           placeholder={t('ui.shared.sixDigitPincode')}
           placeholderTextColor={COLORS.slate[400]}
           style={[styles.textInput2, errors.pincode ? styles.inputError : null]}
         />
         <ActionButton label={t('ce.find')} busy={busy && !areas.length} onPress={lookup} />
       </View>
-      {errors.pincode ? <Text style={styles.fieldError}>{errors.pincode}</Text> : null}
+      {errors.pincode || pin.refused ? <Text style={styles.fieldError}>{errors.pincode || t('location.invalid')}</Text> : null}
       {areas.length ? (
         <View style={styles.view11}>
           <Text style={styles.text37}>{t('location.selectBranch')}</Text>

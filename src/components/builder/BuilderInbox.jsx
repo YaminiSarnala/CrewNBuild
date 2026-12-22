@@ -33,7 +33,12 @@ import { useLanguage } from '../../i18n/LanguageContext'
 import { asList } from '../../utils/builderHelpers'
 import { createStyles } from '../../theme/createStyles'
 
-const POLL_MS = 15000
+// A fallback only: live events refresh at once. Every 15 s (four requests and a
+// redraw of every Builder screen each time) made the app stutter.
+const POLL_MS = 60000
+// Keep the same value (no redraw) when a reload brings back what is already there.
+const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b)
+const keepIfSame = (next) => (current) => (same(current, next) ? current : next)
 const TOAST_MS = 9000
 const SEEN_LIMIT = 1000
 
@@ -127,10 +132,10 @@ export function BuilderInboxProvider({ children }) {
     const generation = ++loadGeneration.current
     const isLatest = () => generation === loadGeneration.current
     fetchIncomingRequests()
-      .then((rows) => { if (isLatest()) { setRequests(asList(rows, 'items', 'requests')); setRequestsLoaded(true) } })
+      .then((rows) => { if (isLatest()) { setRequests(keepIfSame(asList(rows, 'items', 'requests'))); setRequestsLoaded(true) } })
       .catch(() => {})
     fetchNearbyProjects(country)
-      .then((rows) => { if (isLatest()) setClientKeys(asList(rows, 'projects', 'items').map(clientIdentity)) })
+      .then((rows) => { if (isLatest()) setClientKeys(keepIfSame(asList(rows, 'projects', 'items').map(clientIdentity))) })
       .catch(() => {})
     fetchNotifications()
       .then((rows) => {
@@ -141,7 +146,7 @@ export function BuilderInboxProvider({ children }) {
           const section = MODULE_SECTION[notification.module]
           if (section) counts[section] = (counts[section] || 0) + 1
         })
-        setNotificationCounts(counts)
+        setNotificationCounts(keepIfSame(counts))
       })
       .catch(() => {})
     fetchConversations()

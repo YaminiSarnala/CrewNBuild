@@ -4,7 +4,8 @@
 // then goes back (the list and the listing re-read themselves on focus).
 //
 // Route params: listing (the full listing when editing; absent to add),
-// projects + defaultCountry.
+// projects + defaultCountry; listingType RENT starts a new listing for rent
+// (Rent Property), anything else for sale.
 import { View } from 'react-native'
 import ScreenHeader from '../../components/ScreenHeader'
 import { ListingForm, saveListingWithGallery } from '../../components/builder/PropertySellSection'
@@ -13,7 +14,7 @@ import { createStyles } from '../../theme/createStyles'
 
 export default function PropertyFormScreen({ navigation, route }) {
   const { t } = useLanguage()
-  const { listing = null, projects = [], defaultCountry = 'India' } = route.params || {}
+  const { listing = null, projects = [], defaultCountry = 'India', listingType = 'SALE' } = route.params || {}
   const editing = Boolean(listing?.id)
 
   const save = async (payload, galleryUrls, options) => {
@@ -24,7 +25,7 @@ export default function PropertyFormScreen({ navigation, route }) {
   return (
     <View style={styles.screen}>
       <ScreenHeader
-        title={editing ? t('property.form.editTitle') : t('property.form.addTitle')}
+        title={editing ? t('property.form.editTitle') : t(listingType === 'RENT' ? 'property.form.addRentTitle' : 'property.form.addTitle')}
         subtitle={t('mobile.account.property.draftNote')}
         onBack={() => navigation.goBack()}
       />
@@ -33,6 +34,7 @@ export default function PropertyFormScreen({ navigation, route }) {
         listing={listing}
         projects={projects}
         defaultCountry={defaultCountry}
+        initialListingType={listingType}
         onSaved={save}
         onCancel={() => navigation.goBack()}
       />

@@ -28,11 +28,32 @@ export const STATUS_ACTIONS = {
   WITHDRAWN: [{ status: 'LISTED', labelKey: 'property.action.relist', primary: true }],
   SOLD: [],
 }
+// A listing for rent: let out (RENTED) instead of sold, and listed again once let
+// (the same Property ID). The server's rental moves decide.
+export const RENT_STATUS_ACTIONS = {
+  DRAFT: STATUS_ACTIONS.DRAFT,
+  LISTED: [
+    { status: 'UNDER_OFFER', labelKey: 'property.action.markUnderOffer' },
+    { status: 'RENTED', labelKey: 'property.action.markRented' },
+    { status: 'WITHDRAWN', labelKey: 'property.action.withdraw' },
+  ],
+  UNDER_OFFER: [
+    { status: 'RENTED', labelKey: 'property.action.markRented' },
+    { status: 'LISTED', labelKey: 'property.action.relist' },
+    { status: 'WITHDRAWN', labelKey: 'property.action.withdraw' },
+  ],
+  WITHDRAWN: STATUS_ACTIONS.WITHDRAWN,
+  RENTED: [{ status: 'LISTED', labelKey: 'property.action.listAgain', primary: true }],
+}
+/** The moves offered for this listing now (a rental's or a sale's). */
+export const statusActionsFor = (listing) => (
+  (String(listing?.listing_type || '').toUpperCase() === 'RENT' ? RENT_STATUS_ACTIONS : STATUS_ACTIONS)[listing?.status] || []
+)
 export const STATUS_LABEL_KEYS = {
   DRAFT: 'ui.shared.statusDraft', LISTED: 'ui.shared.statusListed', UNDER_OFFER: 'ui.shared.statusUnderOffer',
-  SOLD: 'ui.shared.statusSold', WITHDRAWN: 'ui.shared.statusWithdrawn',
+  SOLD: 'ui.shared.statusSold', WITHDRAWN: 'ui.shared.statusWithdrawn', RENTED: 'ui.shared.statusRented',
 }
-export const STATUS_TONES = { DRAFT: '#334155', UNDER_OFFER: '#f59e0b', SOLD: '#0284c7', WITHDRAWN: '#e11d48', LISTED: '#059669' }
+export const STATUS_TONES = { DRAFT: '#334155', UNDER_OFFER: '#f59e0b', SOLD: '#0284c7', RENTED: '#7c3aed', WITHDRAWN: '#e11d48', LISTED: '#059669' }
 const FACING_KEYS = {
   EAST: 'ui.owner.facingEast', WEST: 'ui.owner.facingWest', NORTH: 'ui.owner.facingNorth', SOUTH: 'ui.owner.facingSouth',
   NORTH_EAST: 'ui.owner.facingNorthEast', NORTH_WEST: 'ui.owner.facingNorthWest', SOUTH_EAST: 'ui.owner.facingSouthEast', SOUTH_WEST: 'ui.owner.facingSouthWest',
@@ -71,9 +92,12 @@ export function galleryOf(listing) {
  */
 // `bottomInset`: room left at the bottom for something drawn over the photos (the
 // property page's rounded panel), so the dots and counter stay visible.
-export function PhotoCarousel({ images, height, onPressPhoto, showCounter = true, bottomInset = 0, children }) {
+// `lazy` (list cards): only the cover photo is drawn until the card is touched;
+// the swipeable gallery is mounted then. A list of many cards stays light.
+export function PhotoCarousel({ images, height, onPressPhoto, showCounter = true, bottomInset = 0, lazy = false, children }) {
   const [width, setWidth] = useState(0)
   const [index, setIndex] = useState(0)
+  const [awake, setAwake] = useState(!lazy)
   const count = images.length
 
   if (!count) {
@@ -85,12 +109,24 @@ export function PhotoCarousel({ images, height, onPressPhoto, showCounter = true
     )
   }
   return (
-    <View style={{ height }} onLayout={(event) => setWidth(Math.round(event.nativeEvent.layout.width))}>
-      {width ? (
+    <View
+      style={{ height }}
+      onLayout={(event) => setWidth(Math.round(event.nativeEvent.layout.width))}
+      onTouchStart={!awake && count > 1 ? () => setAwake(true) : undefined}
+    >
+      {width && !awake ? (
+        <Pressable onPress={() => onPressPhoto?.(0)} style={({ pressed }) => [{ width, height }, pressed ? styles.photoPressed : null]}>
+          <Image source={imageSource(images[0])} style={styles.fill} contentFit="cover" transition={150} recyclingKey={images[0]} />
+        </Pressable>
+      ) : width ? (
         <Carousel
           width={width}
           height={height}
           data={images}
+          // Only the photo on show and its neighbours are mounted. Without this every
+          // photo of every card is decoded at once: a Buy list of 24 cards held ~200
+          // photos (+1.5 GB) and froze the screen for seconds.
+          renderWindowSize={3}
           loop={false}
           scrollEnabled={count > 1}
           onSnapToItem={setIndex}
@@ -99,7 +135,7 @@ export function PhotoCarousel({ images, height, onPressPhoto, showCounter = true
             gesture.activeOffsetX([-12, 12])
           }}
           renderItem={({ item, index: position }) => (
-            <Pressable onPress={() => onPressPhoto?.(position)} style={{ width, height }}>
+            <Pressable onPress={() => onPressPhoto?.(position)} style={({ pressed }) => [{ width, height }, pressed ? styles.photoPressed : null]}>
               <Image source={imageSource(item)} style={styles.fill} contentFit="cover" transition={150} />
             </Pressable>
           )}
@@ -123,6 +159,7 @@ export function PhotoCarousel({ images, height, onPressPhoto, showCounter = true
 }
 
 const styles = createStyles((c) => ({
+  photoPressed: { opacity: 0.8 },
   fill: { width: '100%', height: '100%' },
   empty: { alignItems: 'center', justifyContent: 'center', backgroundColor: c.sunken || c.borderSoft },
   dots: { position: 'absolute', bottom: 10, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 6 },

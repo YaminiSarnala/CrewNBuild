@@ -29,12 +29,16 @@ import { toast } from '../Toast'
 import PhotoSourceSheet, { pickPhotos } from '../PhotoSourceSheet'
 import ListingExtraFields, { FormSection, OptionChips } from '../property/ListingExtraFields'
 import LocationPicker, { listingPin } from '../property/LocationPicker'
+import RentalFields from '../property/RentalFields'
+import { LISTING_RENT, isRental } from '../property/rentalTerms'
 import {
-  SQFT, convertAreas, extraFormValues, fieldsFor, listingPayload, unitFloorValid,
+  SQFT, convertAreas, extraFormValues, fieldsFor, listingPayload, rentalFormValues, unitFloorValid,
 } from '../property/listingFields'
 import { COLORS } from '../../theme/tokens'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { createStyles } from '../../theme/createStyles'
+import { useIndiaPincodeInput } from '../../utils/indiaPincode'
+import { amountInput } from '../../utils/formatters'
 
 // [stored code, label key] -- the code is what is saved; only the label is translated.
 const PROPERTY_TYPES = ['HOUSE', 'INDEPENDENT_HOUSE', 'VILLA', 'APARTMENT', 'PLOT', 'COMMERCIAL'].map((code) => [code, `property.type.${code}`])
@@ -51,12 +55,13 @@ const STATUS_ACTIONS = {
   SOLD: [],
 }
 
+const MONEY_FIELDS = ['price', 'maintenance_amount', 'security_deposit_amount', 'brokerage_amount']
 const asText = (value) => (value === null || value === undefined ? '' : String(value))
 const uploadedUrl = (uploaded) => uploaded?.url || uploaded?.file_url || uploaded?.path || ''
 
-function blankListing(country) {
+function blankListing(country, listingType = 'SALE') {
   return {
-    title: '', description: '', property_type: 'HOUSE', listing_type: 'SALE', address: '', pincode: '',
+    title: '', description: '', property_type: 'HOUSE', listing_type: listingType === LISTING_RENT ? LISTING_RENT : 'SALE', address: '', pincode: '',
     country: country || 'India', state: '', city: '', price: '', is_negotiable: false, carpet_area: '',
     built_up_area: '', land_area: '', bedrooms: '', bathrooms: '', floors: '1', furnishing: '', age_years: '',
     facing: '', floor_type: '', source_project_id: '',
@@ -98,10 +103,14 @@ async function pickImages(multiple, t, mediaType = 'images') {
   return result.canceled ? [] : (result.assets || [])
 }
 
-export function ListingForm({ listing, projects, defaultCountry, onSaved, onCancel }) {
+/** `initialListingType`: what a new listing starts as (Sell Property: SALE; Rent Property: RENT). */
+export function ListingForm({ listing, projects, defaultCountry, onSaved, onCancel, initialListingType = 'SALE' }) {
   const { t } = useLanguage()
   const editing = Boolean(listing?.id)
-  const [details, setDetails] = useState(() => (editing ? listingToForm(listing) : blankListing(defaultCountry)))
+  const [details, setDetails] = useState(() => (editing ? listingToForm(listing) : blankListing(defaultCountry, initialListingType)))
+  const rental = isRental(details)
+  // India PIN field: a letter, symbol or 7th digit is refused whole (utils/indiaPincode).
+  const pinInput = useIndiaPincodeInput()
   const [coverImageUrl, setCoverImageUrl] = useState(listing?.cover_image_url || '')
   const [galleryUrls, setGalleryUrls] = useState(() => (listing?.images || []).map((image) => image.image_url).filter(Boolean))
   // One optional walkthrough video (web PropertyForm), through the same upload.
@@ -118,7 +127,15 @@ export function ListingForm({ listing, projects, defaultCountry, onSaved, onCanc
     setDetails((current) => ({ ...current, [field]: value }))
     setErrors((current) => (current[field] ? { ...current, [field]: '' } : current))
   }
-  const numeric = (field) => (value) => update(field, value.replace(/[^\d.]/g, ''))
+  // Money fields keep the server's limit (12 digits, 2 decimals); other numbers as before.
+  const numeric = (field) => (value) => update(field, MONEY_FIELDS.includes(field) ? amountInput(value) : value.replace(/[^\d.]/g, ''))
+  // Sale <-> Rent: the price is emptied (a sale price is never a monthly rent), and
+  // the rental terms leave the form with Rent. Everything else typed stays.
+  const changeListingType = (next) => {
+    if (next === details.listing_type) return
+    setDetails((current) => ({ ...current, listing_type: next, price: '', ...(next === LISTING_RENT ? {} : rentalFormValues({})) }))
+    setErrors((current) => ({ ...current, price: '' }))
+  }
   // The fields this type has (web ot); only these are shown and saved.
   const fields = fieldsFor(details.property_type, details)
   const changeUnit = (unit) => setDetails((current) => ({ ...convertAreas(current, current.area_unit, unit), area_unit: unit }))
@@ -201,7 +218,10 @@ export function ListingForm({ listing, projects, defaultCountry, onSaved, onCanc
     if (!details.pincode.trim()) found.pincode = t('mobile.account.property.enterAddress')
     // Required on the web form too.
     if (!details.description.trim()) found.description = t('property.form.descriptionPh')
-    if (!(Number(details.price) > 0)) found.price = t('mobile.account.property.enterPrice')
+    if (!(Number(details.price) > 0)) found.price = t(rental ? 'property.rent.priceRequired' : 'mobile.account.property.enterPrice')
+    // A rental's own rule, said before the server would.
+    if (rental && Number(details.lock_in_months) > 0 && Number(details.lease_months) > 0
+      && Number(details.lock_in_months) > Number(details.lease_months)) found.lock_in_months = t('property.rent.lockInOverLease')
     if (fields.has('unit_floor') && !unitFloorValid(details.unit_floor, details.total_floors, details.basement_levels)) found.unit_floor = t('property.form.unitFloorInvalid')
     if (Object.keys(found).length) {
       setErrors(found)
@@ -300,14 +320,14 @@ export function ListingForm({ listing, projects, defaultCountry, onSaved, onCanc
         <FormSection Icon={Home} title={t('mobile.propertyForm.basics')}>
           <LabeledInput label={`${t('property.form.titlePh')} *`} value={details.title} onChangeText={(value) => update('title', value)} error={errors.title} />
           <Text style={styles.label}>{t('mobile.account.property.listingFor')}</Text>
-          <OptionChips options={LISTING_TYPES.map(([id, key]) => ({ id, label: t(key) }))} value={details.listing_type} onChange={(value) => update('listing_type', value)} />
+          <OptionChips options={LISTING_TYPES.map(([id, key]) => ({ id, label: t(key) }))} value={details.listing_type} onChange={changeListingType} />
           <Text style={styles.label}>{t('property.type')}</Text>
           <OptionChips options={PROPERTY_TYPES.map(([id, key]) => ({ id, label: t(key) }))} value={details.property_type} onChange={(value) => update('property_type', value)} />
           <LabeledInput label={`${t('dash.common.description')} *`} value={details.description} onChangeText={(value) => update('description', value)} placeholder={t('property.form.descriptionPh')} multiline error={errors.description} style={{ marginTop: 6 }} />
         </FormSection>
 
         <FormSection Icon={MapPin} title={t('mobile.propertyForm.location')}>
-          <LabeledInput label={`${t('dash.common.pincode')} *`} value={details.pincode} onChangeText={(value) => update('pincode', value.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} error={errors.pincode} />
+          <LabeledInput label={`${t('dash.common.pincode')} *`} value={details.pincode} onChangeText={(value) => pinInput.take(value, (next) => update('pincode', next))} keyboardType="number-pad" error={errors.pincode || (pinInput.refused ? t('location.invalid') : undefined)} />
           {!errors.pincode ? <PincodeAreaHint lookupState={pincodeLookup} selectedBranch={branch} onSelectBranch={selectBranch} /> : null}
           <LabeledInput label={`${t('property.form.addressPh')} *`} value={details.address} onChangeText={(value) => update('address', value)} error={errors.address} />
           <View style={styles.twoCol}>
@@ -322,12 +342,22 @@ export function ListingForm({ listing, projects, defaultCountry, onSaved, onCanc
         </FormSection>
 
         <FormSection Icon={IndianRupee} title={t('mobile.propertyForm.price')}>
-          <LabeledInput label={`${t('property.price')} *`} value={details.price} onChangeText={numeric('price')} keyboardType="numeric" hint={Number(details.price) > 0 ? money(details.price, details.country) : ''} error={errors.price} />
+          <LabeledInput
+            label={`${rental ? t('property.rent.monthlyRentPh') : t('property.price')} *`}
+            value={details.price}
+            onChangeText={numeric('price')}
+            keyboardType="numeric"
+            hint={Number(details.price) > 0 ? (rental ? t('property.rent.perMonth', { amount: money(details.price, details.country) }) : money(details.price, details.country)) : ''}
+            error={errors.price}
+          />
           <View style={styles.switchRow}>
             <Text style={styles.switchText}>{t('property.negotiable')}</Text>
             <Switch value={details.is_negotiable} onValueChange={(value) => update('is_negotiable', value)} trackColor={{ true: COLORS.brand[500] }} />
           </View>
         </FormSection>
+
+        {/* A rental's terms, right under its monthly rent. */}
+        <RentalFields details={details} fields={fields} update={update} numeric={numeric} errors={errors} />
 
         <ListingExtraFields details={details} fields={fields} update={update} numeric={numeric} changeUnit={changeUnit} />
 

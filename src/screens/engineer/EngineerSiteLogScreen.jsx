@@ -72,6 +72,12 @@ const STOCK_TONES = { out: ['#ffe4e6', '#be123c'], low: ['#e0eee6', '#134127'], 
 const MEDIA_CAPTION = /Site Media:[^.]*\.?/gi
 
 const dateKeyOf = (value) => String(value || '').slice(0, 10)
+// Sunday is a site holiday: no daily record, even when it is today.
+const isSundayKey = (dateKey) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey || '')) return false
+  const [y, m, d] = dateKey.split('-').map(Number)
+  return new Date(y, m - 1, d).getDay() === 0
+}
 const statusLabel = (status, t) => (STATUS_LABEL_KEYS[status] ? t(STATUS_LABEL_KEYS[status]) : status ? t('ui.status.unknown') : t('ui.status.open'))
 const hasEnteredText = (row) => Boolean(row && [row.work_type, row.progress_note, row.inspection_remarks, row.material_used, row.equipment_used]
   .some((value) => String(value || '').replace(MEDIA_CAPTION, '').trim()))
@@ -295,7 +301,8 @@ export default function EngineerSiteLogScreen({ navigation, route }) {
 
   const workflow = allSummary.workflow || daySummary.workflow || {}
   const beforeCutoff = workDate === workflow.local_date && String(workflow.local_time || '99:99') < String(workflow.cutoff || '24:00')
-  const editable = !historyOnly && user?.role === 'ENGINEER' && beforeCutoff && !['COMPLETED', 'CLOSED'].includes(register?.status)
+  const sunday = isSundayKey(workDate)
+  const editable = !historyOnly && user?.role === 'ENGINEER' && !sunday && beforeCutoff && !['COMPLETED', 'CLOSED'].includes(register?.status)
   const recordsByDate = useMemo(() => Object.fromEntries((allSummary.registers || []).map((item) => [dateKeyOf(item.work_date), item])), [allSummary.registers])
   const photosByDate = useMemo(() => {
     const grouped = {}
@@ -344,7 +351,7 @@ export default function EngineerSiteLogScreen({ navigation, route }) {
   const uploadedImages = uploadedMedia.filter((item) => item.media_type !== 'video')
   const uploadedVideos = uploadedMedia.filter((item) => item.media_type === 'video')
   const todayKey = workflow.local_date || todayCalendarDate()
-  const displayedStatus = register?.status || (workDate === workflow.local_date ? 'OPEN' : 'CLOSED')
+  const displayedStatus = sunday ? 'CLOSED' : register?.status || (workDate === workflow.local_date ? 'OPEN' : 'CLOSED')
   const activityCategoryOptions = useMemo(() => [...new Set([...(allSummary.registers || []).map((item) => item.activity_category).filter(Boolean), ...BASE_ACTIVITY_CATEGORIES])], [allSummary.registers])
   const activityUnitOptions = useMemo(() => [...new Set([
     ...(allSummary.registers || []).map((item) => item.activity_unit), ...(allSummary.inventory || []).map((item) => item.unit), ...BASE_ACTIVITY_UNITS,
@@ -1138,7 +1145,7 @@ export default function EngineerSiteLogScreen({ navigation, route }) {
               </View>
             ) : null}
             {!editable && dayReady ? (
-              <Text style={styles.readOnly}>{historyOnly ? t('se.readOnlyLogs') : t('se.readOnlyDay')}{!historyOnly && recordableResources ? ` ${t('se.res.pastDayHint')}` : ''}</Text>
+              <Text style={styles.readOnly}>{historyOnly ? t('se.readOnlyLogs') : sunday ? t('se.cal.holiday') : t('se.readOnlyDay')}{!historyOnly && recordableResources ? ` ${t('se.res.pastDayHint')}` : ''}</Text>
             ) : null}
           </View>
         ) : null}

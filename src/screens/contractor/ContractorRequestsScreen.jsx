@@ -43,6 +43,7 @@ import { COLORS } from '../../theme/tokens'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { ink, soft } from '../../theme/tint'
 import { createStyles } from '../../theme/createStyles'
+import { amountInput } from '../../utils/formatters'
 
 // Under half the owner's budget (web builderHelpers.quoteFarBelowBudget).
 const quoteFarBelowBudget = (amount, budget) => Number(amount) > 0 && Number(budget) > 0 && Number(amount) < Number(budget) / 2
@@ -512,7 +513,7 @@ export default function ContractorRequestsScreen({ navigation, route }) {
         <Text style={styles.text13}>{t('dash.contractor.amount')}</Text>
         <TextInput
           value={quoteAmount}
-          onChangeText={(value) => { setQuoteError(''); setQuoteAmount(value.replace(/[^\d.]/g, '')) }}
+          onChangeText={(value) => { setQuoteError(''); setQuoteAmount(amountInput(value)) }}
           keyboardType="numeric"
           placeholder={`${t('dash.contractor.amount')} (₹)`}
           placeholderTextColor={COLORS.slate[400]}

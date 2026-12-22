@@ -36,7 +36,7 @@ import { useProfileGate } from '../../hooks/useProfileGate'
 import { useNotifications } from '../../notifications/NotificationsContext'
 // An uploaded photo, else initials (web: uploaded photo, else initials, in Messages).
 import PersonAvatar from '../../components/PersonAvatar'
-import { formatDate, formatTime } from '../../utils/formatters'
+import { amountInput, formatDate, formatTime } from '../../utils/formatters'
 import { COLORS } from '../../theme/tokens'
 import { ink, soft } from '../../theme/tint'
 import { createStyles } from '../../theme/createStyles'
@@ -203,7 +203,7 @@ function RequestActions({ details, onUpdate }) {
       {needsQuote ? (
         <TextInput
           value={quote}
-          onChangeText={(value) => setQuote(value.replace(/[^\d.]/g, ''))}
+          onChangeText={(value) => setQuote(amountInput(value))}
           keyboardType="decimal-pad"
           placeholder={t('ui.requests.quotePh')}
           placeholderTextColor={COLORS.slate[400]}
@@ -751,6 +751,8 @@ export default function MessagesScreen({ navigation, route }) {
   useEffect(() => {
     if (!open) return undefined
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      // A page opened on top of Messages takes Back itself.
+      if (!navigation.isFocused()) return false
       setOpen(null)
       load()
       return true

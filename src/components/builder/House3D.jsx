@@ -13,7 +13,7 @@
 // Built only from three.js primitives (no model file). If OpenGL cannot start,
 // the card shows the project photo instead.
 import { Component, useEffect, useMemo, useRef, useState } from 'react'
-import { View, Text, Pressable, ScrollView, PanResponder, StyleSheet } from 'react-native'
+import { AppState, View, Text, Pressable, ScrollView, PanResponder, StyleSheet } from 'react-native'
 import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import { GLView } from 'expo-gl'
@@ -320,13 +320,21 @@ function HouseGL({ live, onFail }) {
       let shown = 0
       let lastKey = live.current.buildKey
 
-            let frames = 0
+      // The loop runs only while the card is on screen (focused screen, app in front):
+      // it stops itself otherwise and `live.current.resume` starts it again. A slow
+      // turn needs no more than ~30 frames a second, so every other frame is skipped.
+      // (Before, a stray empty `if` left the loop drawing 60 times a second on every
+      // Builder screen, which made the whole app lag.)
+      let even = false
       const render = () => {
-        frame.current = requestAnimationFrame(render)
         const state = live.current
-        frames += 1
-        if (frames % 60 === 1) 
-        if (!state.active) return
+        if (!state.active) {
+          frame.current = null
+          return
+        }
+        frame.current = requestAnimationFrame(render)
+        even = !even
+        if (even && !state.dragging) return
         const step = Math.min(clock.getDelta(), 0.05)
         const time = clock.elapsedTime
 
@@ -360,6 +368,11 @@ function HouseGL({ live, onFail }) {
 
         renderer.render(scene, camera)
         gl.endFrameEXP()
+      }
+      live.current.resume = () => {
+        if (frame.current || !live.current.active) return
+        clock.getDelta() // no jump after a pause
+        render()
       }
       render()
     } catch (error) {
@@ -397,7 +410,13 @@ export function House3DCard({ projects = [], t, height = 300 }) {
   live.current.target = clamp01(percent / 100)
   live.current.demo = demo
   live.current.buildKey = current?.id ?? 'demo'
-  live.current.active = focused
+  const [foreground, setForeground] = useState(AppState.currentState === 'active')
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => setForeground(state === 'active'))
+    return () => subscription.remove()
+  }, [])
+  live.current.active = focused && foreground
+  useEffect(() => { if (focused && foreground) live.current.resume?.() }, [focused, foreground])
 
   const pan = useMemo(() => PanResponder.create({
     // Only sideways drags turn the house, so the page still scrolls up and down.

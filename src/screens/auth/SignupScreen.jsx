@@ -24,6 +24,7 @@ import { lookupPincodeArea } from '../../api/location'
 import { PhoneVerification, usePhoneConfig } from '../../components/WhatsAppCode'
 import { createStyles } from '../../theme/createStyles'
 import AuthBackground, { AUTH_BACKGROUND } from '../../components/AuthBackground'
+import { useIndiaPincodeInput } from '../../utils/indiaPincode'
 
 // The web sign-up's role characters (public/octabuild/roles/*.png).
 const ROLES = [
@@ -37,6 +38,8 @@ export default function SignupScreen({ navigation }) {
   const dispatch = useDispatch()
   const insets = useSafeAreaInsets()
   const { t, translateMessage } = useLanguage()
+  // India PIN field: a letter, symbol or 7th digit is refused whole (utils/indiaPincode).
+  const pin = useIndiaPincodeInput()
   const comingSoon = useComingSoon()
   const { status, errorMessage } = useSelector((state) => state.auth)
 
@@ -270,10 +273,10 @@ export default function SignupScreen({ navigation }) {
                 <Field
                   label="Pincode"
                   value={form.pincode}
-                  onChangeText={onPincodeChange}
+                  onChangeText={(value) => pin.take(value, onPincodeChange)}
                   placeholder="500001"
                   keyboardType="number-pad"
-                  maxLength={6}
+                  error={pin.refused ? t('location.invalid') : undefined}
                 />
                 {pincodeArea ? (
                   <Text style={[styles.text5, { fontSize: 12.5 }]}>

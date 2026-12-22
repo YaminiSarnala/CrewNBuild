@@ -4,6 +4,11 @@
 // (Filters, Sort, BHK, Budget, Type); the chosen filters as removable chips; the
 // count; the cards; "Show more" for the next page. Reloads when it comes back
 // into view (a listing may have changed on its own screen).
+//
+// The Rent tab is this same screen with listingType RENT: listings for rent,
+// prices as monthly rents, and the Rent filters (useful only there). Each tab
+// keeps its own search; `active` says whether this one is on screen (a hidden
+// one does not load).
 import { useCallback, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { useFocusEffect } from '@react-navigation/native'
@@ -25,10 +30,11 @@ import { createStyles } from '../../theme/createStyles'
 const listOf = (data) => (Array.isArray(data?.listings) ? data.listings : Array.isArray(data) ? data : [])
 
 /** `renderCard(listing)` draws one result card (the hub's ListingCard). */
-export default function BuyBrowse({ renderCard, typeLabel, onOpenListing }) {
+export default function BuyBrowse({ renderCard, typeLabel, onOpenListing, listingType = 'SALE', active = true }) {
   const { t, td } = useLanguage()
   const user = useSelector((state) => state.auth.user)
-  const [search, setSearch] = useState({ city: '', localities: [], filters: emptyFilters(), sort: 'newest', area: null })
+  const rental = listingType === 'RENT'
+  const [search, setSearch] = useState({ city: '', localities: [], filters: emptyFilters(), sort: 'newest', area: null, listingType })
   const [result, setResult] = useState({ listings: [], total: 0, page: 1, pageSize: 24, cities: [], status: 'loading', key: '' })
   const [loadingMore, setLoadingMore] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
@@ -67,7 +73,7 @@ export default function BuyBrowse({ renderCard, typeLabel, onOpenListing }) {
       if (id === request.current) setResult((current) => ({ ...current, listings: [], total: 0, status: 'failed' }))
     }
   }, [search])
-  useFocusEffect(useCallback(() => { load() }, [load]))
+  useFocusEffect(useCallback(() => { if (active) load() }, [load, active]))
 
   const loadMore = async () => {
     if (loadingMore) return
@@ -93,8 +99,8 @@ export default function BuyBrowse({ renderCard, typeLabel, onOpenListing }) {
   const update = (patch) => setSearch((current) => ({ ...current, ...patch }))
   const setFilters = (filters) => update({ filters })
   const { filters } = search
-  const show = visibleFilters(filters.propertyType)
-  const chips = filterChips(filters, t, typeLabel)
+  const show = visibleFilters(filters.propertyType, rental)
+  const chips = filterChips(filters, t, typeLabel, rental)
   const filterCount = countFilters(filters)
   const cities = cityOptions(search.city ? [...result.cities, search.city] : result.cities, ownCityOf(user, result.cities))
   const sortLabel = t(SORTS.find((sort) => sort.id === search.sort)?.labelKey || 'property.buy.sortBy')
@@ -107,7 +113,7 @@ export default function BuyBrowse({ renderCard, typeLabel, onOpenListing }) {
   const bhkValue = filters.bhk.length ? `${filters.bhk.join(', ')} ${t('property.buy.bhk')}` : t('property.buy.bhk')
   const budgetValue = filters.minPrice != null || filters.maxPrice != null
     ? [filters.minPrice != null ? compactRupees(filters.minPrice) : '', filters.maxPrice != null ? compactRupees(filters.maxPrice) : ''].join(' – ').replace(/^ – /, '≤ ').replace(/ – $/, '+')
-    : t('property.buy.priceRange')
+    : t(rental ? 'property.rent.rentRange' : 'property.buy.priceRange')
 
   return (
     <View>
@@ -116,6 +122,7 @@ export default function BuyBrowse({ renderCard, typeLabel, onOpenListing }) {
         city={search.city}
         localities={search.localities}
         cities={cities}
+        listingType={listingType}
         onChange={(where_) => update({ ...where_, area: null })}
         onPropertyId={findProperty}
       />
@@ -207,7 +214,7 @@ export default function BuyBrowse({ renderCard, typeLabel, onOpenListing }) {
       )}
 
       <BuyMapView
-        visible={mapOpen}
+        visible={mapOpen && active}
         listings={result.listings}
         area={search.area}
         searching={result.status === 'loading'}
@@ -219,6 +226,7 @@ export default function BuyBrowse({ renderCard, typeLabel, onOpenListing }) {
         visible={sheet === 'filters'}
         filters={filters}
         typeLabel={typeLabel}
+        rental={rental}
         countFor={countFor}
         onApply={(next) => { setFilters(next); setSheet(null) }}
         onClose={() => setSheet(null)}
@@ -228,6 +236,7 @@ export default function BuyBrowse({ renderCard, typeLabel, onOpenListing }) {
         kind={['bhk', 'budget', 'type'].includes(sheet) ? sheet : null}
         filters={filters}
         typeLabel={typeLabel}
+        rental={rental}
         onApply={(next) => { setFilters(next); setSheet(null) }}
         onClose={() => setSheet(null)}
       />

@@ -11,7 +11,7 @@ import { createStyles } from '../../theme/createStyles'
 import { useSelector } from 'react-redux'
 import { useLanguage } from '../../i18n/LanguageContext'
 import {
-  Users, ShoppingBag, Search, Store, CircleUser, Package, Activity, CreditCard, Settings, MessageCircle, ChevronRight, LifeBuoy,} from 'lucide-react-native'
+  Users, ShoppingBag, Search, Store, KeyRound, CircleUser, Package, Activity, CreditCard, Settings, MessageCircle, ChevronRight, LifeBuoy,} from 'lucide-react-native'
 import { COLORS } from '../../theme/tokens'
 import { ink, line, soft } from '../../theme/tint'
 import BuilderProductCatalogScreen from './BuilderProductCatalogScreen'
@@ -65,9 +65,10 @@ function BuySellSection({ navigation }) {
   const projects = useAsyncData(() => fetchOwnerProjects().catch(() => []), [])
   const projectList = Array.isArray(projects.data) ? projects.data : []
   const buySellTabs = [
-    // Web order: Buy, then Sell (it still opens on Sell).
+    // Web order: Buy, Sell, Rent (it still opens on Sell).
     { id: 'buy', label: t('property.tab.buy'), icon: Search },
     { id: 'sell', label: t('property.tab.sell'), icon: Store },
+    { id: 'rent', label: t('property.tab.rent'), icon: KeyRound },
     { id: 'materials', label: t('site.estimate.result.materials'), icon: ShoppingBag },
   ]
   const tabs = (
@@ -134,7 +135,13 @@ export default function ContractorMoreScreen({ navigation, route }) {
   // Android back closes an open section first, like the on-screen arrow.
   useEffect(() => {
     if (!section) return undefined
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setSection(null); return true })
+    // Only while More itself is on screen: with a page opened on top (a property,
+    // a form), Back belongs to that page, not to the section hidden under it.
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!navigation.isFocused()) return false
+      setSection(null)
+      return true
+    })
     return () => sub.remove()
   }, [section])
 

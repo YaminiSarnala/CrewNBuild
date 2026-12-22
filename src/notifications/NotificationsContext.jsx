@@ -67,7 +67,8 @@ export function NotificationsProvider({ signedIn, children }) {
         fetchNotifications().catch(() => null),
         fetchConversations().catch(() => null),
       ])
-      if (Array.isArray(list)) setRawList(list)
+      // The same list again keeps the same value: no redraw of every badge.
+      if (Array.isArray(list)) setRawList((current) => (JSON.stringify(current) === JSON.stringify(list) ? current : list))
       const rows = Array.isArray(conversations) ? conversations : conversations?.conversations
       if (Array.isArray(rows)) {
         setUnreadMessages(rows.reduce((total, conversation) => total + Number(conversation.unread_count || 0), 0))

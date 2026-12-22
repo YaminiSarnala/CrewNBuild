@@ -21,7 +21,7 @@ import * as Clipboard from 'expo-clipboard'
 import { Image } from 'expo-image'
 import { useVideoPlayer, VideoView } from 'expo-video'
 import {
-  ArrowLeft, BadgeCheck, Building2, Check, Copy, FileCheck, Info, MapPin, Pencil, Phone, Share2, Sparkles, Trash2,
+  ArrowLeft, BadgeCheck, Building2, Check, Copy, FileCheck, Info, KeyRound, MapPin, Pencil, Phone, Share2, Sparkles, Trash2,
 } from 'lucide-react-native'
 import { deletePropertyListing, fetchPropertyListing, recordPropertyView, updatePropertyListingStatus } from '../../api/properties'
 import { imageSource } from '../../api/client'
@@ -29,7 +29,7 @@ import { ActionButton } from '../../components/builder/BuilderUi'
 import { ImageViewer } from '../../components/StoredFile'
 import { toast } from '../../components/Toast'
 import {
-  PhotoCarousel, SELLER_ROLE_KEYS, STATUS_ACTIONS, STATUS_LABEL_KEYS, STATUS_TONES, codeLabel, galleryOf, readableCode,
+  PhotoCarousel, SELLER_ROLE_KEYS, STATUS_LABEL_KEYS, STATUS_TONES, codeLabel, galleryOf, readableCode, statusActionsFor,
 } from '../../components/property/propertyListingParts'
 import { amenitiesOf, approvalsOf, detailFacts, keySpecs, pricePerSqft } from '../../components/property/listingDetails'
 import ListingLocationMap, { listingPoint } from '../../components/property/ListingLocationMap'
@@ -37,7 +37,7 @@ import useOwnerPhone, { callUrl, displayPhone } from '../../components/property/
 import { PropertyDetailSkeleton } from '../../components/property/PropertySkeletons'
 import { useLanguage } from '../../i18n/LanguageContext'
 import { avatarFromPath } from '../../utils/avatars'
-import { formatMoney } from '../../utils/countryConfig'
+import { isRental, priceText, rentalFacts } from '../../components/property/rentalTerms'
 import { apiErrorText } from '../../utils/builderHelpers'
 import { COLORS } from '../../theme/tokens'
 import { createStyles } from '../../theme/createStyles'
@@ -145,7 +145,9 @@ export default function PropertyDetailScreen({ navigation, route }) {
   const amenities = amenitiesOf(listing)
   const approvals = approvalsOf(listing, t)
   const point = listingPoint(listing)
-  const perSqft = pricePerSqft(listing)
+  // A monthly rent has no price per sq ft.
+  const perSqft = isRental(listing) ? '' : pricePerSqft(listing)
+  const rentTerms = rentalFacts(t, listing)
   const sellerRole = SELLER_ROLE_KEYS[listing.seller_role] ? t(SELLER_ROLE_KEYS[listing.seller_role]) : td(readableCode(listing.seller_role))
 
   // --- the seller's actions
@@ -218,7 +220,7 @@ export default function PropertyDetailScreen({ navigation, route }) {
         <View style={styles.sheet}>
           {/* Price, title, place */}
           <View style={styles.priceRow}>
-            <Text style={styles.price}>{formatMoney(listing.price, listing.country)}</Text>
+            <Text style={styles.price}>{priceText(t, listing)}</Text>
             {listing.is_negotiable ? <Text style={styles.negotiable}>{t('property.negotiable')}</Text> : null}
           </View>
           {perSqft ? <Text style={styles.perSqft}>{perSqft} / {t('property.sqft')}</Text> : null}
@@ -258,12 +260,18 @@ export default function PropertyDetailScreen({ navigation, route }) {
           </View>
 
           <Section Icon={MapPin} title={t('property.location.title')}>
-            {point ? <ListingLocationMap point={point} title={td(listing.title)} /> : <Text style={styles.muted}>{t('property.location.none')}</Text>}
+            {point ? <ListingLocationMap point={point} title={td(listing.title)} listing={listing} /> : <Text style={styles.muted}>{t('property.location.none')}</Text>}
           </Section>
 
           {listing.description ? (
             <Section Icon={Info} title={t('property.about')}>
               <About text={td(listing.description)} />
+            </Section>
+          ) : null}
+
+          {rentTerms.length ? (
+            <Section Icon={KeyRound} title={t('property.section.rental')}>
+              {rentTerms.map((fact, index) => <InfoRow key={fact.key} Icon={fact.Icon} label={fact.label} value={fact.value} last={index === rentTerms.length - 1} />)}
             </Section>
           ) : null}
 
@@ -330,7 +338,7 @@ export default function PropertyDetailScreen({ navigation, route }) {
         {own ? (
           <View style={styles.barWrap}>
             <ActionButton small icon={Pencil} label={t('property.editProperty')} disabled={busy} onPress={edit} />
-            {(STATUS_ACTIONS[listing.status] || []).map((action) => (
+            {statusActionsFor(listing).map((action) => (
               <ActionButton
                 key={action.status}
                 small

@@ -26,7 +26,7 @@ const samePlace = (a, b) => sameKey(a.name, b.name) && String(a.pincode || '') =
  * `city` / `localities` the current search; `cities` the city list;
  * `onChange({ city, localities })` runs the search; `onPropertyId(id)`.
  */
-export default function InlinePlaceSearch({ city, localities, cities, onChange, onPropertyId }) {
+export default function InlinePlaceSearch({ city, localities, cities, onChange, onPropertyId, listingType = 'SALE' }) {
   const { t, td } = useLanguage()
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
@@ -49,7 +49,8 @@ export default function InlinePlaceSearch({ city, localities, cities, onChange, 
     setSuggest((current) => ({ ...current, loading: true }))
     const timer = setTimeout(async () => {
       try {
-        const data = await fetchPropertyLocalities(term, city)
+        // The Rent tab suggests places that have listings for rent.
+        const data = await fetchPropertyLocalities(term, city, listingType)
         if (id !== request.current) return
         setSuggest({ loading: false, items: Array.isArray(data?.suggestions) ? data.suggestions : [], indiaPostDown: data?.india_post === 'unavailable', asked: term })
       } catch {
@@ -57,7 +58,7 @@ export default function InlinePlaceSearch({ city, localities, cities, onChange, 
       }
     }, 250)
     return () => clearTimeout(timer)
-  }, [query, city])
+  }, [query, city, listingType])
 
   const done = (next) => {
     setQuery('')

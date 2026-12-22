@@ -23,8 +23,9 @@ export async function searchPropertyListings(params = {}) {
  * Localities, societies and landmarks for the Buy search box (2+ letters).
  * Answers { suggestions: [{ locality, pincode, city, label }], india_post }.
  */
-export async function fetchPropertyLocalities(query, city = '') {
-  const response = await apiClient.get('/property-listings/localities', { params: { q: query, ...(city ? { city } : {}) } })
+export async function fetchPropertyLocalities(query, city = '', listingType = 'SALE') {
+  const params = { q: query, ...(city ? { city } : {}), ...(listingType === 'RENT' ? { listing_type: 'RENT' } : {}) }
+  const response = await apiClient.get('/property-listings/localities', { params })
   return response.data
 }
 
@@ -67,7 +68,7 @@ export async function updatePropertyListing(listingId, changes) {
   return response.data
 }
 
-/** Publish, withdraw, mark under offer or mark sold. The backend enforces legal moves. */
+/** Publish, withdraw, mark under offer, sold or (a rental) rented. The backend enforces legal moves. */
 export async function updatePropertyListingStatus(listingId, status) {
   const response = await apiClient.patch(`/property-listings/${listingId}/status`, { status })
   return response.data

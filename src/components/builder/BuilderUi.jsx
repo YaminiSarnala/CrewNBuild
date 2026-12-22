@@ -126,6 +126,8 @@ export function RequestStatusBadge({ category, sentLabel }) {
   return <Badge label={category === 'sent' && sentLabel ? sentLabel : t(tone.labelKey)} bg={tone.bg} fg={tone.fg} />
 }
 
+const PRESSED = { opacity: 0.78, transform: [{ scale: 0.97 }] }
+
 export function ActionButton({ label, onPress, tone = 'primary', disabled, busy, icon: Icon, style, small = false }) {
   const look = {
     primary: { box: 'pressable5', text: 'text4', icon: '#fff' },
@@ -140,7 +142,8 @@ export function ActionButton({ label, onPress, tone = 'primary', disabled, busy,
       onPress={onPress}
       disabled={off}
       accessibilityRole="button"
-      style={[styles.pressable7, small ? styles.pressable8 : styles.pressable9, styles[look.box], off ? styles.pressable10 : null, style]}
+      // Pressed: a little dimmer and smaller, so a tap is seen at once.
+      style={({ pressed }) => [styles.pressable7, small ? styles.pressable8 : styles.pressable9, styles[look.box], off ? styles.pressable10 : null, style, pressed && !off ? PRESSED : null]}
     >
       {busy ? <PianoLoader color={look.icon} height={small ? 12 : 14} keyWidth={small ? 3 : 3.5} gap={small ? 2.5 : 3} /> : Icon ? <Icon size={small ? 13 : 15} color={look.icon} /> : null}
       <Text style={[small ? styles.text8 : styles.text9, styles.text10, styles[look.text]]} numberOfLines={1}>{label}</Text>

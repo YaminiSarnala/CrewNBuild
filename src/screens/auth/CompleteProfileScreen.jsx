@@ -31,6 +31,7 @@ import { PincodeAreaHint } from '../../components/form'
 import { usePincodeAreaLookup } from '../../hooks/usePincodeAreaLookup'
 import { baseFieldErrors, digitsOf, isIndia, ownerProfileFields } from '../../utils/profileValidation'
 import SupplierCompleteProfile from '../supplier/SupplierCompleteProfile'
+import { useIndiaPincodeInput } from '../../utils/indiaPincode'
 
 // The web's RESIDENCE_COUNTRIES: the API refuses any other country on this save.
 const RESIDENCE_COUNTRY = 'India'
@@ -95,6 +96,8 @@ function RoleCompleteProfile({ navigation }) {
   const dispatch = useDispatch()
   const insets = useSafeAreaInsets()
   const { t, td, translateMessage } = useLanguage()
+  // India PIN field: a letter, symbol or 7th digit is refused whole (utils/indiaPincode).
+  const pin = useIndiaPincodeInput()
   const { user, status, errorMessage } = useSelector((state) => state.auth)
   const phoneConfig = usePhoneConfig()
 
@@ -311,11 +314,11 @@ function RoleCompleteProfile({ navigation }) {
           <Field
             label={`${t('ps.pincode')} *`}
             value={form.pincode}
-            onChangeText={(value) => setField('pincode')(value.replace(/\D/g, '').slice(0, india ? 6 : 10))}
+            onChangeText={(value) => (india ? pin.take(value, setField('pincode')) : setField('pincode')(value.replace(/\D/g, '').slice(0, 10)))}
             keyboardType="number-pad"
             placeholder="500001"
-            maxLength={india ? 6 : 10}
-            error={errors.pincode}
+            maxLength={india ? undefined : 10}
+            error={errors.pincode || (india && pin.refused ? t('location.invalid') : undefined)}
           />
           <PincodeAreaHint lookupState={pincodeLookup} selectedBranch={branch} onSelectBranch={selectBranch} />
 

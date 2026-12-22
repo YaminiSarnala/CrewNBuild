@@ -38,6 +38,7 @@ import ProfilePhotoSheet from '../../components/ProfilePhotoSheet'
 import { usePincodeAreaLookup } from '../../hooks/usePincodeAreaLookup'
 import { userCountry } from '../../utils/countryConfig'
 import { builderFieldErrors, digitsOf, fieldErrorsFrom, isIndia } from '../../utils/profileValidation'
+import { useIndiaPincodeInput } from '../../utils/indiaPincode'
 
 // GSTIN 36ABCDE1234F1Z5 and PAN ABCDE1234F (web BuilderProfileSettings).
 const GSTIN_PATTERN = /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/
@@ -112,6 +113,8 @@ async function pickImage(aspect, t) {
 export default function BuilderProfileSettingsScreen({ navigation }) {
   const [photoOpen, setPhotoOpen] = useState(false)
   const { t } = useLanguage()
+  // India PIN field: a letter, symbol or 7th digit is refused whole (utils/indiaPincode).
+  const pin = useIndiaPincodeInput()
   const dispatch = useDispatch()
   const user = useSelector((state) => state.auth.user)
   const [profile, setProfile] = useState(null)
@@ -350,10 +353,10 @@ export default function BuilderProfileSettingsScreen({ navigation }) {
         <LabeledInput
           label={`${t('ps.pincode')} *`}
           value={form.pincode}
-          onChangeText={(value) => update('pincode', value.replace(/\D/g, '').slice(0, india ? 6 : 10))}
+          onChangeText={(value) => (india ? pin.take(value, (next) => update('pincode', next)) : update('pincode', value.replace(/\D/g, '').slice(0, 10)))}
           keyboardType="number-pad"
-          maxLength={india ? 6 : 10}
-          error={errors.pincode}
+          maxLength={india ? undefined : 10}
+          error={errors.pincode || (india && pin.refused ? t('location.invalid') : undefined)}
         />
         {!errors.pincode ? <PincodeAreaHint lookupState={pincodeLookup} selectedBranch={branch} onSelectBranch={setBranch} /> : null}
               <View style={styles.emailBlock}>

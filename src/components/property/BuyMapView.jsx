@@ -11,19 +11,18 @@ import { ActivityIndicator, FlatList, Modal, Pressable, Text, View } from 'react
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import MapView, { Marker } from 'react-native-maps'
 import { Image } from 'expo-image'
-import { ArrowLeft, Info, MapPin, Search, X } from 'lucide-react-native'
+import { ArrowLeft, Info, MapPin, Minus, Navigation, Plus, Search, X } from 'lucide-react-native'
 import { imageSource } from '../../api/client'
 import { MAP_PROVIDER, mapStyleMode } from './LocationPicker'
-import { compactRupees } from './buySearch'
+import { listingPoint, openInGoogleMaps } from './ListingLocationMap'
+import { compactPriceText, priceText } from './rentalTerms'
 import { codeLabel, coverOf } from './propertyListingParts'
 import { useLanguage } from '../../i18n/LanguageContext'
-import { formatMoney } from '../../utils/countryConfig'
 import { COLORS } from '../../theme/tokens'
 import { createStyles } from '../../theme/createStyles'
 
 const GREEN = '#1a5038'
 const INDIA = { latitude: 22.5, longitude: 79.5, latitudeDelta: 24, longitudeDelta: 24 }
-const pinPrice = (value) => compactRupees(value).replace(' ', '')
 
 const located = (listing) => {
   const point = listing?.location
@@ -79,10 +78,16 @@ function PreviewCard({ listing, onOpen, onClose }) {
         <View style={[styles.previewImage, styles.previewEmpty]}><MapPin size={20} color={COLORS.slate[400]} /></View>
       )}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.previewPrice} numberOfLines={1}>{formatMoney(listing.price, listing.country)}</Text>
+        <Text style={styles.previewPrice} numberOfLines={1}>{priceText(t, listing)}</Text>
         <Text style={styles.previewTitle} numberOfLines={1}>{td(listing.title)}</Text>
         <Text style={styles.previewPlace} numberOfLines={1}>{[codeLabel(t, 'property.type', listing.property_type, td), place].filter(Boolean).join(' · ')}</Text>
-        <Text style={styles.previewLink}>{t('property.viewDetails')} →</Text>
+        <View style={styles.previewActions}>
+          <Text style={styles.previewLink}>{t('property.viewDetails')} →</Text>
+          <Pressable onPress={() => openInGoogleMaps(listingPoint(listing), { ...listing, title: td(listing.title) })} hitSlop={8} style={styles.mapsButton} accessibilityRole="link">
+            <Navigation size={12} color={COLORS.brand[700]} />
+            <Text style={styles.mapsText}>Google Maps</Text>
+          </Pressable>
+        </View>
       </View>
       <Pressable onPress={onClose} hitSlop={10} style={styles.previewClose} accessibilityLabel={t('dash.common.close')}>
         <X size={15} color={COLORS.slate[500]} />
@@ -98,6 +103,9 @@ export default function BuyMapView({ visible, listings, area, searching, onSearc
   const [selectedId, setSelectedId] = useState(null)
   const [groupKey, setGroupKey] = useState(null)
   const [moved, setMoved] = useState(null)
+  // The map takes moves only once it is ready (it opens inside a sliding Modal).
+  const [ready, setReady] = useState(false)
+  const zoomedByButton = useRef(false)
   // Custom markers are re-drawn only briefly after a change (smooth panning).
   const [tracks, setTracks] = useState(true)
 
@@ -121,25 +129,40 @@ export default function BuyMapView({ visible, listings, area, searching, onSearc
   useEffect(() => {
     setSelectedId(null)
     setGroupKey(null)
-    if (!visible || area || !points.length) return
+  }, [pointsKey])
+  // Zoom in on the pins (web: one place at street level, several fitted in view),
+  // once the map is ready, and again for each new set of results.
+  useEffect(() => {
+    if (!visible || !ready || area || !groups.length) return undefined
     const timer = setTimeout(() => {
-      if (points.length === 1) {
-        map.current?.animateToRegion({ ...groups[0].coordinate, latitudeDelta: 0.05, longitudeDelta: 0.05 }, 400)
+      if (groups.length === 1) {
+        map.current?.animateToRegion({ ...groups[0].coordinate, latitudeDelta: 0.02, longitudeDelta: 0.02 }, 500)
       } else {
-        map.current?.fitToCoordinates(points.map((listing) => ({ latitude: Number(listing.location.latitude), longitude: Number(listing.location.longitude) })), {
-          edgePadding: { top: 120, right: 60, bottom: 220, left: 60 },
+        map.current?.fitToCoordinates(groups.map((group) => group.coordinate), {
+          edgePadding: { top: 110, right: 70, bottom: 110, left: 70 },
           animated: true,
         })
       }
-    }, 350)
+    }, 150)
     return () => clearTimeout(timer)
-  }, [pointsKey, visible]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pointsKey, visible, ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { if (!visible) setMoved(null) }, [visible])
+  useEffect(() => { if (!visible) { setMoved(null); setReady(false) } }, [visible])
 
   const onRegionChangeComplete = (region, details) => {
-    // Only the buyer's own pan / zoom offers Search this area (framing the pins does not).
-    if (details?.isGesture) setMoved(regionToArea(region))
+    // Only the buyer's own pan / zoom (or + / −) offers Search this area; framing the pins does not.
+    if (details?.isGesture || zoomedByButton.current) setMoved(regionToArea(region))
+    zoomedByButton.current = false
+  }
+  const zoomBy = async (step) => {
+    try {
+      const camera = await map.current?.getCamera()
+      if (camera?.zoom == null) return
+      zoomedByButton.current = true
+      map.current.animateCamera({ zoom: Math.min(20, Math.max(3, camera.zoom + step)) }, { duration: 250 })
+    } catch {
+      zoomedByButton.current = false
+    }
   }
   const searchArea = () => {
     if (!moved || searching) return
@@ -172,6 +195,7 @@ export default function BuyMapView({ visible, listings, area, searching, onSearc
             userInterfaceStyle={mapStyleMode()}
             style={styles.fill}
             initialRegion={area ? areaToRegion(area) : INDIA}
+            onMapReady={() => setReady(true)}
             onRegionChangeComplete={onRegionChangeComplete}
             // The Google logo stays visible above the nav bar and above an open card.
             mapPadding={{ top: 0, right: 0, bottom: insets.bottom + (selected ? 120 : openGroup ? 250 : 0), left: 0 }}
@@ -197,13 +221,13 @@ export default function BuyMapView({ visible, listings, area, searching, onSearc
                     if (one) { setGroupKey(null); setSelectedId(group.listings[0].id) } else { setSelectedId(null); setGroupKey(group.key) }
                   }}
                   accessibilityLabel={one
-                    ? t('property.map.pinLabel', { title: td(group.listings[0].title), price: pinPrice(group.listings[0].price) })
-                    : t('property.map.groupLabel', { count: group.listings.length, price: pinPrice(cheapest) })}
+                    ? t('property.map.pinLabel', { title: td(group.listings[0].title), price: compactPriceText(t, group.listings[0]) })
+                    : t('property.map.groupLabel', { count: group.listings.length, price: compactPriceText(t, group.listings[0], cheapest) })}
                 >
                   <PricePin
                     group={!one}
                     selected={isSelected}
-                    label={one ? pinPrice(group.listings[0].price) : `${group.listings.length} · ${pinPrice(cheapest)}`}
+                    label={one ? compactPriceText(t, group.listings[0]) : `${group.listings.length} · ${compactPriceText(t, group.listings[0], cheapest)}`}
                   />
                 </Marker>
               )
@@ -224,6 +248,17 @@ export default function BuyMapView({ visible, listings, area, searching, onSearc
                 <Text style={styles.areaText}>{t('property.map.searchArea')}</Text>
               </Pressable>
             ) : null}
+          </View>
+
+          {/* + / − like the web's zoom buttons, above any open card. */}
+          <View style={[styles.zoom, { bottom: Math.max(insets.bottom, 12) + (selected ? 120 : openGroup ? 300 : 12) }]}>
+            <Pressable onPress={() => zoomBy(1)} accessibilityRole="button" accessibilityLabel={t('property.map.zoomIn')} style={({ pressed }) => [styles.zoomButton, pressed ? styles.zoomPressed : null]}>
+              <Plus size={18} color={COLORS.slate[700]} />
+            </Pressable>
+            <View style={styles.zoomLine} />
+            <Pressable onPress={() => zoomBy(-1)} accessibilityRole="button" accessibilityLabel={t('property.map.zoomOut')} style={({ pressed }) => [styles.zoomButton, pressed ? styles.zoomPressed : null]}>
+              <Minus size={18} color={COLORS.slate[700]} />
+            </Pressable>
           </View>
 
           {noneText ? (
@@ -250,7 +285,7 @@ export default function BuyMapView({ visible, listings, area, searching, onSearc
                   style={{ maxHeight: 230 }}
                   renderItem={({ item }) => (
                     <Pressable onPress={() => setSelectedId(item.id)} style={({ pressed }) => [styles.groupRow, pressed ? { opacity: 0.6 } : null]}>
-                      <Text style={styles.groupPrice}>{pinPrice(item.price)}</Text>
+                      <Text style={styles.groupPrice}>{compactPriceText(t, item)}</Text>
                       <Text style={styles.groupName} numberOfLines={1}>{td(item.title)}</Text>
                     </Pressable>
                   )}
@@ -292,13 +327,20 @@ const styles = createStyles((c) => ({
   noneText: { textAlign: 'center', fontSize: 13, lineHeight: 19, fontFamily: 'Inter_500Medium', color: c.textMuted },
 
   bottomOverlay: { position: 'absolute', left: 12, right: 12, bottom: 0 },
+  zoom: { position: 'absolute', right: 12, overflow: 'hidden', borderRadius: 12, backgroundColor: c.card, elevation: 4, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+  zoomButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  zoomPressed: { backgroundColor: c.brandSoft },
+  zoomLine: { height: 1, marginHorizontal: 8, backgroundColor: c.border },
   preview: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, backgroundColor: c.card, padding: 10, elevation: 6, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
   previewImage: { width: 86, height: 86, borderRadius: 12, backgroundColor: c.muted },
   previewEmpty: { alignItems: 'center', justifyContent: 'center' },
   previewPrice: { fontSize: 17, fontFamily: 'Manrope_800ExtraBold', color: c.brandTextStrong },
   previewTitle: { marginTop: 2, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text },
   previewPlace: { marginTop: 2, fontSize: 12, fontFamily: 'Inter_500Medium', color: c.textMuted },
-  previewLink: { marginTop: 6, fontSize: 12.5, fontFamily: 'Inter_700Bold', color: COLORS.brand[700] },
+  previewActions: { marginTop: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  previewLink: { fontSize: 12.5, fontFamily: 'Inter_700Bold', color: COLORS.brand[700] },
+  mapsButton: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, backgroundColor: c.brandSoft, paddingHorizontal: 9, paddingVertical: 4 },
+  mapsText: { fontSize: 11.5, fontFamily: 'Inter_700Bold', color: c.brandTextStrong },
   previewClose: { position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: c.muted },
   groupCard: { borderRadius: 18, backgroundColor: c.card, padding: 14, elevation: 6, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
   groupHead: { marginBottom: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
