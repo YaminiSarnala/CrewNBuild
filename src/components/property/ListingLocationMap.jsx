@@ -54,11 +54,20 @@ async function placeWords(point, listing) {
 export async function openInGoogleMaps(point, listing) {
   if (!point) return
   const where = `${point.latitude},${point.longitude}`
-  const words = await placeWords(point, listing)
+  // The phone's address lookup can be slow on a weak network: wait at most 2.5 s,
+  // then go with the typed address or the coordinates, so the tap always opens something.
+  const words = await Promise.race([
+    placeWords(point, listing),
+    new Promise((resolve) => setTimeout(() => resolve(''), 2500)),
+  ])
   const label = [listing?.title, words].map((part) => String(part || '').trim()).filter(Boolean).join(' – ').replace(/[()]/g, ' ')
+  const query = encodeURIComponent(words || where)
   const tries = []
   if (Platform.OS === 'android') tries.push(`geo:${where}?q=${where}(${encodeURIComponent(label || where)})`)
-  tries.push(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(words || where)}`)
+  // iOS: the Google Maps app itself when installed (opening it needs no Info.plist
+  // entry; it fails when the app is missing), else Google Maps in the browser.
+  if (Platform.OS === 'ios') tries.push(`comgooglemaps://?q=${query}&center=${where}&zoom=15`)
+  tries.push(`https://www.google.com/maps/search/?api=1&query=${query}`)
   for (const url of tries) {
     try {
       await Linking.openURL(url)

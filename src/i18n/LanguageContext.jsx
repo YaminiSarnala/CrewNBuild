@@ -13,8 +13,9 @@
 //                            the user rather than silently half-applying it.
 // ---------------------------------------------------------------------------
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { I18nManager, NativeModules, Platform } from 'react-native'
+import { DevSettings, I18nManager, NativeModules, Platform } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import * as Updates from 'expo-updates'
 import { LANGUAGES, TRANSLATIONS as WEB_TRANSLATIONS } from './translations.js'
 import { MOBILE_TRANSLATIONS } from './mobileTranslations.js'
 import { getActiveLanguage, setActiveLanguage } from './activeLanguage'
@@ -47,6 +48,38 @@ export function translatorFrom(t) {
 const STORAGE_KEY = 'octabuild_language'
 const SUPPORTED_CODES = new Set(LANGUAGES.map(({ code }) => code))
 const RTL_CODES = new Set(['ar'])
+const RTL_RELOAD_KEY = 'octabuild_rtl_reload_at'
+
+/**
+ * Saves the layout direction this language needs on the phone (it is kept
+ * there across launches) and says whether the running app still has the other one.
+ * Always written, never skipped: choosing Arabic and then English before a restart
+ * left "right to left" saved, and the next launch showed English mirrored.
+ */
+function saveDirection(code) {
+  const rtl = RTL_CODES.has(code)
+  I18nManager.allowRTL(rtl)
+  I18nManager.forceRTL(rtl)
+  return I18nManager.isRTL !== rtl
+}
+
+/**
+ * At launch: when the saved direction does not match the language (a phone left
+ * mirrored by the bug above), fix it and restart once. Not again within a minute,
+ * so a phone that will not take the direction can never loop.
+ */
+async function fixDirectionAtLaunch(code) {
+  if (!saveDirection(code)) return
+  const last = Number(await AsyncStorage.getItem(RTL_RELOAD_KEY).catch(() => 0)) || 0
+  if (Date.now() - last < 60000) return
+  await AsyncStorage.setItem(RTL_RELOAD_KEY, String(Date.now())).catch(() => {})
+  try {
+    if (__DEV__) DevSettings.reload()
+    else await Updates.reloadAsync()
+  } catch {
+    // The direction is saved; the next launch shows it.
+  }
+}
 
 const LanguageContext = createContext(null)
 
@@ -86,13 +119,17 @@ export function LanguageProvider({ children }) {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((stored) => {
         if (cancelled) return
-        setLanguageState(SUPPORTED_CODES.has(stored) ? stored : deviceLanguage())
+        const code = SUPPORTED_CODES.has(stored) ? stored : deviceLanguage()
+        setLanguageState(code)
         setReady(true)
+        fixDirectionAtLaunch(code)
       })
       .catch(() => {
         if (!cancelled) {
-          setLanguageState(deviceLanguage())
+          const code = deviceLanguage()
+          setLanguageState(code)
           setReady(true)
+          fixDirectionAtLaunch(code)
         }
       })
     return () => {
@@ -105,13 +142,8 @@ export function LanguageProvider({ children }) {
     setLanguageState(code)
     AsyncStorage.setItem(STORAGE_KEY, code).catch(() => {})
 
-    const shouldBeRTL = RTL_CODES.has(code)
-    if (I18nManager.isRTL !== shouldBeRTL) {
-      I18nManager.allowRTL(shouldBeRTL)
-      I18nManager.forceRTL(shouldBeRTL)
-      // Layout direction only fully applies after a JS bundle reload on native.
-      setRtlReloadNeeded(true)
-    }
+    // Layout direction only fully applies after a restart on native.
+    setRtlReloadNeeded(saveDirection(code))
   }, [])
 
   const t = useCallback(

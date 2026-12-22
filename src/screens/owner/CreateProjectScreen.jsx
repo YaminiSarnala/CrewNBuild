@@ -404,91 +404,6 @@ export default function CreateProjectScreen({ navigation }) {
         >
           <ContentWrap>
           <InsetArea>
-            <Panel title={t('dash.owner.projectForm.location')}>
-              <View style={[styles.view2, { gap: 6 }]}>
-                <Globe2 size={14} color={COLORS.brand[600]} />
-                <Text style={[styles.text, { fontSize: 12 }]}>
-                  {t('dash.owner.projectForm.where')}
-                </Text>
-              </View>
-              <View style={twoUp}>
-                <SelectField
-                  containerStyle={half}
-                  label={t('dash.owner.projectDetails.projectCountry')}
-                  value={projectDetails.project_country}
-                  onChange={(value) => value && handleCountryChange(value)}
-                  options={PROJECT_COUNTRIES.map((country) => ({ value: country.value, label: countryText(country.value, t) || country.label }))}
-                />
-                <SelectField
-                  containerStyle={half}
-                  label={t('location.state')}
-                  value={projectDetails.project_state}
-                  onChange={handleStateChange}
-                  placeholder={isKuwait ? t('dash.owner.projectForm.governorate') : t('dash.owner.projectForm.selectState')}
-                  // The stored value stays the English place name; only the label follows the language.
-                  options={projectStateOptions(projectDetails.project_country).map((state) => ({ value: state, label: td(state) }))}
-                  invalid={stateMismatch || missingState}
-                  error={errors.project_state}
-                />
-              </View>
-              <TextField
-                label={t('dash.common.pincode')}
-                value={projectDetails.pincode}
-                onChangeText={(value) => (isIndiaProject ? pin.take(value, handlePincodeChange) : handlePincodeChange(value))}
-                placeholder={t('dash.common.pincode')}
-                keyboardType="number-pad"
-                maxLength={isIndiaProject ? undefined : 5}
-                invalid={stateMismatch || (isIndiaProject && pin.refused)}
-                error={stateMismatch ? t('location.stateMismatch') : errors.pincode || (isIndiaProject && pin.refused ? t('location.invalid') : undefined)}
-              />
-              {/* Every branch under the pincode until one is chosen (the
-                  choice then shows in the Postal branch field); outside India,
-                  the lookup line. */}
-              {(!isIndiaProject || pincodeLookupState.status !== 'success' || (branchesSelectable && !selectedPincodeBranch)) ? (
-                <PincodeAreaHint
-                  lookupState={pincodeLookupState}
-                  selectedBranch={selectedPincodeBranch}
-                  onSelectBranch={selectPincodeBranch}
-                />
-              ) : null}
-              <View style={twoUp}>
-                {isIndiaProject ? (
-                  <SelectField
-                    containerStyle={half}
-                    label={t('location.branch')}
-                    value={selectedPincodeBranch?.name || ''}
-                    onChange={(name) => {
-                      const branch = lookupBranches.find((item) => item.name === name)
-                      if (branch) selectPincodeBranch(branch)
-                    }}
-                    placeholder={t('location.selectBranch')}
-                    disabled={!branchesSelectable}
-                    options={(branchesSelectable ? lookupBranches : []).map((branch) => ({ value: branch.name, label: td(branch.name) }))}
-                    invalid={branchMismatch || missingBranch}
-                    error={branchMismatch ? t('location.branchMismatch') : errors.branch}
-                  />
-                ) : null}
-                <SelectField
-                  containerStyle={half}
-                  label={t('location.city')}
-                  value={projectDetails.project_city}
-                  onChange={handleCityChange}
-                  placeholder={isKuwait ? t('dash.owner.projectForm.area') : t('dash.owner.projectForm.selectCity')}
-                  disabled={!projectDetails.project_state}
-                  options={cityOptions.map((city) => ({ value: city, label: td(city) }))}
-                  invalid={cityMismatch || missingCity}
-                  error={cityMismatch ? t('location.cityMismatch') : errors.project_city}
-                />
-              </View>
-              <TextField
-                label={t('dash.common.address')}
-                value={projectDetails.address}
-                onChangeText={(value) => updateProjectField('address', value)}
-                placeholder={t('dash.owner.projectForm.addressPh')}
-                error={errors.address}
-              />
-            </Panel>
-
             <Panel title={t('dash.common.createProject')}>
               <TextField
                 label={t('dash.common.projectName')}
@@ -602,6 +517,90 @@ export default function CreateProjectScreen({ navigation }) {
                 keyboardType="decimal-pad"
               />
               <BudgetInWords value={projectDetails.budget} country={estimateCountry} />
+            </Panel>
+            <Panel title={t('dash.owner.projectForm.location')}>
+              <View style={[styles.view2, { gap: 6 }]}>
+                <Globe2 size={14} color={COLORS.brand[600]} />
+                <Text style={[styles.text, { fontSize: 12 }]}>
+                  {t('dash.owner.projectForm.where')}
+                </Text>
+              </View>
+              <View style={twoUp}>
+                <SelectField
+                  containerStyle={half}
+                  label={t('dash.owner.projectDetails.projectCountry')}
+                  value={projectDetails.project_country}
+                  onChange={(value) => value && handleCountryChange(value)}
+                  options={PROJECT_COUNTRIES.map((country) => ({ value: country.value, label: countryText(country.value, t) || country.label }))}
+                />
+                <SelectField
+                  containerStyle={half}
+                  label={t('location.state')}
+                  value={projectDetails.project_state}
+                  onChange={handleStateChange}
+                  placeholder={isKuwait ? t('dash.owner.projectForm.governorate') : t('dash.owner.projectForm.selectState')}
+                  // The stored value stays the English place name; only the label follows the language.
+                  options={projectStateOptions(projectDetails.project_country).map((state) => ({ value: state, label: td(state) }))}
+                  invalid={stateMismatch || missingState}
+                  error={errors.project_state}
+                />
+              </View>
+              <TextField
+                label={t('dash.common.pincode')}
+                value={projectDetails.pincode}
+                onChangeText={(value) => (isIndiaProject ? pin.take(value, handlePincodeChange) : handlePincodeChange(value))}
+                placeholder={t('dash.common.pincode')}
+                keyboardType="number-pad"
+                maxLength={isIndiaProject ? undefined : 5}
+                invalid={stateMismatch || (isIndiaProject && pin.refused)}
+                error={stateMismatch ? t('location.stateMismatch') : errors.pincode || (isIndiaProject && pin.refused ? t('location.invalid') : undefined)}
+              />
+              {/* Every branch under the pincode until one is chosen (the
+                  choice then shows in the Postal branch field); outside India,
+                  the lookup line. */}
+              {(!isIndiaProject || pincodeLookupState.status !== 'success' || (branchesSelectable && !selectedPincodeBranch)) ? (
+                <PincodeAreaHint
+                  lookupState={pincodeLookupState}
+                  selectedBranch={selectedPincodeBranch}
+                  onSelectBranch={selectPincodeBranch}
+                />
+              ) : null}
+              <View style={twoUp}>
+                {isIndiaProject ? (
+                  <SelectField
+                    containerStyle={half}
+                    label={t('location.branch')}
+                    value={selectedPincodeBranch?.name || ''}
+                    onChange={(name) => {
+                      const branch = lookupBranches.find((item) => item.name === name)
+                      if (branch) selectPincodeBranch(branch)
+                    }}
+                    placeholder={t('location.selectBranch')}
+                    disabled={!branchesSelectable}
+                    options={(branchesSelectable ? lookupBranches : []).map((branch) => ({ value: branch.name, label: td(branch.name) }))}
+                    invalid={branchMismatch || missingBranch}
+                    error={branchMismatch ? t('location.branchMismatch') : errors.branch}
+                  />
+                ) : null}
+                <SelectField
+                  containerStyle={half}
+                  label={t('location.city')}
+                  value={projectDetails.project_city}
+                  onChange={handleCityChange}
+                  placeholder={isKuwait ? t('dash.owner.projectForm.area') : t('dash.owner.projectForm.selectCity')}
+                  disabled={!projectDetails.project_state}
+                  options={cityOptions.map((city) => ({ value: city, label: td(city) }))}
+                  invalid={cityMismatch || missingCity}
+                  error={cityMismatch ? t('location.cityMismatch') : errors.project_city}
+                />
+              </View>
+              <TextField
+                label={t('dash.common.address')}
+                value={projectDetails.address}
+                onChangeText={(value) => updateProjectField('address', value)}
+                placeholder={t('dash.owner.projectForm.addressPh')}
+                error={errors.address}
+              />
             </Panel>
 
             {/* Get Estimate reads the form above and writes only to this draft. */}
