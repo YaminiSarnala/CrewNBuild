@@ -4,8 +4,8 @@
 // The tabs are the web's, in the web's order:
 //   builder project: Find Builders | Requests | Assign Builder | Site Activity | Project Analysis | Live Camera | Overview | Escrow | Payments
 //   self-construction: Requests | Site Engineer | Suppliers | Site Activity | Project Analysis | Live Camera | Overview | Escrow | Payments
-// A builder project opens on Find Builders, a self-construction one on
-// Requests, as on the web; `route.params.tab` opens another, and
+// A builder project opens on Find Builders (on Overview once its builder is
+// assigned), a self-construction one on Requests; `route.params.tab` opens another, and
 // `route.params.edit` (the Projects card's Edit) opens the Overview's Edit form.
 //
 // Overview (with Edit) and Payments are full ports. The other tabs show the
@@ -81,7 +81,12 @@ function projectTabs(project, t) {
   ]
 }
 
-const firstTab = (project) => (project?.construction_type === 'SELF_CONSTRUCTION' ? 'requests' : 'builders')
+// A builder project with its builder already assigned opens on the Overview:
+// there is no one left to find.
+const firstTab = (project) => {
+  if (project?.construction_type === 'SELF_CONSTRUCTION') return 'requests'
+  return project?.contractor_id ? 'overview' : 'builders'
+}
 
 // The Overview's Edit form, filled from the project as it is now. Only the
 // fields PATCH /projects/{id}/requirement saves are offered.
@@ -579,6 +584,9 @@ export default function OwnerProjectScreen({ navigation, route }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [justCreated])
   const tabsRef = useRef(null)
+  // Where each tab sits in the strip, so the open tab is scrolled into view
+  // (Overview is far to the right: opened on it, the strip showed no selection).
+  const tabX = useRef({})
   // A request opened from elsewhere (a notification) starts expanded.
   const [linkedRequestId] = useState(route?.params?.requestId || null)
 
@@ -622,6 +630,11 @@ export default function OwnerProjectScreen({ navigation, route }) {
   // A tab this project does not have (Suppliers on a builder project) falls
   // back to the project's first tab, as the web redirects.
   const activeTab = tabs.some((entry) => entry.id === tab) ? tab : firstTab(project)
+  const showTab = useCallback((id, animated = true) => {
+    const x = tabX.current[id]
+    if (x !== undefined) tabsRef.current?.scrollTo({ x: Math.max(0, x - 24), animated })
+  }, [])
+  useEffect(() => { showTab(activeTab) }, [activeTab, showTab])
 
   // Tabs that are a section of their own carry its unread count, and opening
   // one clears it (the web's SECTION_NOTIFICATION_MODULES).
@@ -666,6 +679,10 @@ export default function OwnerProjectScreen({ navigation, route }) {
               return (
                 <Pressable
                   key={id}
+                  onLayout={(event) => {
+                    tabX.current[id] = event.nativeEvent.layout.x
+                    if (id === activeTab) showTab(id, false)
+                  }}
                   onPress={() => setTab(id)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: active }}

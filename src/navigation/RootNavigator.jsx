@@ -104,6 +104,16 @@ function SplashGate() {
   )
 }
 
+// One screen per project / listing: a second (or third) quick tap on the same
+// item goes to the screen already opening instead of stacking another copy
+// (each copy loaded the project from the server again). Back still returns to
+// the list in one step.
+const idOf = (value) => (value === undefined || value === null || value === '' ? undefined : String(value))
+const projectId = ({ params }) => idOf(params?.projectId)
+const siteLogId = ({ params }) => idOf(params?.project?.id ?? params?.projectId)
+const listingId = ({ params }) => idOf(params?.listingId ?? params?.listing?.id)
+const onlyOne = () => 'one'
+
 export default function RootNavigator() {
   const dispatch = useDispatch()
   const { user, hydrated } = useSelector((state) => state.auth)
@@ -172,7 +182,7 @@ export default function RootNavigator() {
             {/* Site Engineer screens (web /engineer site log and profile). */}
             {user?.role === 'ENGINEER' && (
               <>
-                <Stack.Screen name="EngineerSiteLog" component={EngineerSiteLogScreen} />
+                <Stack.Screen name="EngineerSiteLog" component={EngineerSiteLogScreen} getId={siteLogId} />
                 <Stack.Screen name="EngineerProfile" component={EngineerProfileScreen} />
                 {/* Site Engineer only (web /engineer/store and /engineer/orders). */}
                 <Stack.Screen name="EngineerMaterialStore" component={EngineerMaterialStoreScreen} />
@@ -192,9 +202,9 @@ export default function RootNavigator() {
                 <Stack.Screen name="SupplierMyProjects" component={SupplierMyProjectsScreen} />
               </>
             )}
-            <Stack.Screen name="CreateProject" component={CreateProjectScreen} />
-            <Stack.Screen name="OwnerProject" component={OwnerProjectScreen} />
-            <Stack.Screen name="PropertyDetail" component={PropertyDetailScreen} />
+            <Stack.Screen name="CreateProject" component={CreateProjectScreen} getId={onlyOne} />
+            <Stack.Screen name="OwnerProject" component={OwnerProjectScreen} getId={projectId} />
+            <Stack.Screen name="PropertyDetail" component={PropertyDetailScreen} getId={listingId} />
             <Stack.Screen name="PropertyForm" component={PropertyFormScreen} />
             <Stack.Screen name="BuilderProfile" component={BuilderProfileScreen} />
             <Stack.Screen name="Notifications" component={NotificationsScreen} />

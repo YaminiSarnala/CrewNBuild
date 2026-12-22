@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { View, Text, Pressable, Alert } from 'react-native'
 import { Image } from 'expo-image'
-import { ArrowRight, BadgeCheck, Check, Eye, MapPin, Sparkles, Star, X } from 'lucide-react-native'
+import { ArrowRight, BadgeCheck, Briefcase, Check, ChevronUp, CircleCheck, Eye, MapPin, Sparkles, Star, UserCheck, X } from 'lucide-react-native'
 import { Panel, PanelState } from '../../components/DashboardShell'
 import { FormNotice, SelectField } from '../../components/form'
 import { toast, ToastMessage } from '../../components/Toast'
@@ -31,7 +31,6 @@ import {
 import { fetchNearbyContractors } from '../../api/projects'
 import { SERVICE_OPTION_KEYS, optionLabel } from '../../i18n/optionKeys'
 import { requestTypeLabel as sharedRequestTypeLabel } from '../../utils/roleLabels'
-import { ratingLabel } from '../../utils/ratingLabel'
 import { userAvatarSource } from '../../utils/avatars'
 import { userCountry } from '../../utils/countryConfig'
 import { COLORS } from '../../theme/tokens'
@@ -353,7 +352,6 @@ export function RequestsSection({ project, hiring, initialRequestId = null }) {
         </View>
       )}
     >
-      <Text style={[styles.text11, { fontSize: 12.5 }]}>{t('dash.owner.requests.sub')}</Text>
       <PanelState
         loading={requestsLoading}
         empty={!count}
@@ -365,44 +363,47 @@ export function RequestsSection({ project, hiring, initialRequestId = null }) {
           const expanded = expandedRequestId === request.id
           const flow = requestFlowStatus(request, awards[request.id], 'owner')
           return (
-            <View key={request.id} style={styles.view13}>
-              <View style={[styles.view6, { gap: 10 }]}>
-                <Image source={userAvatarSource(request)} style={{ width: 36, height: 36, borderRadius: 10 }} contentFit="cover" />
-                <View style={styles.view7}>
-                  <Text style={[styles.text6, { fontSize: 14 }]} numberOfLines={1}>{td(request.sender_name)}</Text>
-                  <Text style={[styles.text8, { fontSize: 11.5 }]} numberOfLines={1}>
-                    {`${requestTypeLabel(request.request_type, t, td)} · ${td(request.project_title) || t('dash.owner.requests.general')}`}
-                  </Text>
-                  <View style={[styles.view14, { gap: 8 }]}>
-                    {flow ? <FlowPill flow={flow} t={t} /> : <StatusPill status={request.status} />}
-                    {Number(request.quotation_amount || 0) > 0 ? (
-                      <Text style={[styles.text6, { fontSize: 11.5 }]}>
-                        {`${t('dash.common.quotation')}: ${money(request.quotation_amount, country)}`}
-                      </Text>
-                    ) : null}
-                  </View>
+            <View key={request.id} style={[styles.rqCard, expanded ? styles.rqCardOpen : null]}>
+              {/* Who and what, with the quotation on the right. */}
+              <View style={styles.rqTop}>
+                <Image source={userAvatarSource(request)} style={styles.rqAvatar} contentFit="cover" />
+                <View style={styles.fbWho}>
+                  <Text style={styles.fbName} numberOfLines={1}>{td(request.sender_name)}</Text>
+                  <Text style={styles.fbCompany} numberOfLines={1}>{requestTypeLabel(request.request_type, t, td)}</Text>
                 </View>
+                {Number(request.quotation_amount || 0) > 0 ? (
+                  <View style={styles.rqQuote}>
+                    <Text style={styles.rqQuoteLabel}>{t('dash.common.quotation')}</Text>
+                    <Text style={styles.rqQuoteAmount}>{money(request.quotation_amount, country)}</Text>
+                  </View>
+                ) : null}
               </View>
 
-              <View style={[styles.view15, { gap: 8 }]}>
-                {canAct ? (
-                  <>
-                    <SmallButton label={t('dash.common.accept')} icon={Check} onPress={() => acceptRequest(request.id)} />
-                    <SmallButton label={t('dash.common.reject')} icon={X} look="danger" onPress={() => rejectRequest(request.id)} />
-                  </>
-                ) : (
-                  <>
-                    {pending && request.is_sender ? (
-                      <SmallButton label={t('property.action.withdraw')} look="outline" onPress={() => withdrawRequest(request.id)} />
-                    ) : null}
-                    <SmallButton
-                      label={expanded ? t('dash.common.hide') : flow ? t('request.flow.viewRequest') : t('dash.common.view')}
-                      icon={Eye}
-                      look={flow?.actionRequired ? 'primary' : 'outline'}
-                      onPress={() => setExpandedRequestId(expanded ? null : request.id)}
-                    />
-                  </>
-                )}
+              {/* Status on the left, actions on the right: one line. */}
+              <View style={styles.rqBottom}>
+                <View style={styles.rqStatus}>
+                  {flow ? <FlowPill flow={flow} t={t} /> : <StatusPill status={request.status} />}
+                </View>
+                <View style={styles.rqActions}>
+                  {canAct ? (
+                    <>
+                      <SmallButton label={t('dash.common.accept')} icon={Check} onPress={() => acceptRequest(request.id)} />
+                      <SmallButton label={t('dash.common.reject')} icon={X} look="danger" onPress={() => rejectRequest(request.id)} />
+                    </>
+                  ) : (
+                    <>
+                      {pending && request.is_sender ? (
+                        <SmallButton label={t('property.action.withdraw')} look="outline" onPress={() => withdrawRequest(request.id)} />
+                      ) : null}
+                      <SmallButton
+                        label={expanded ? t('dash.common.hide') : t('dash.common.view')}
+                        icon={expanded ? ChevronUp : Eye}
+                        look={flow?.actionRequired && !expanded ? 'primary' : 'outline'}
+                        onPress={() => setExpandedRequestId(expanded ? null : request.id)}
+                      />
+                    </>
+                  )}
+                </View>
               </View>
 
               {expanded ? (
@@ -503,10 +504,6 @@ export function FindBuildersSection({ project, user, hiring, onViewProfile }) {
   // A project with an assigned builder cannot take another: every OTHER card is disabled.
   const assignedBuilderId = project?.contractor_id
   const builderAlreadyAssigned = Boolean(assignedBuilderId)
-  const projectMeta = [
-    project?.land_area ? t('dash.owner.sqft', { area: project.land_area }) : '',
-    project?.floors ? (Number(project.floors) === 1 ? t('dash.owner.contractors.floorsOne', { n: project.floors }) : t('dash.owner.contractors.floorsMany', { n: project.floors })) : '',
-  ].filter(Boolean).join(' · ')
   const cardWidth = columns > 1 ? `${(100 - (columns - 1) * 2) / columns}%` : '100%'
 
   const renderBuilder = (contractor) => {
@@ -535,12 +532,7 @@ export function FindBuildersSection({ project, user, hiring, onViewProfile }) {
 
     let action
     if (unavailable) {
-      action = (
-        <View>
-          <SmallButton label={t('dash.common.sendRequest')} icon={ArrowRight} disabled />
-          <Text style={[styles.text14, { fontSize: 10.5 }]}>{t('dash.owner.contractors.builderAssignedNote')}</Text>
-        </View>
-      )
+      action = <SmallButton label={t('dash.common.sendRequest')} icon={ArrowRight} disabled />
     } else if (requestStatus === 'accepted') {
       const tone = flow ? FLOW_TONES[flow.tone] : FLOW_TONES.confirmed
       action = (
@@ -574,87 +566,109 @@ export function FindBuildersSection({ project, user, hiring, onViewProfile }) {
       )
     }
 
+    const rating = Number(contractor.rating || 0)
     return (
       <Pressable
         key={contractor.id || contractor.user_id}
         onPress={() => !unavailable && onViewProfile(contractor)}
         disabled={unavailable}
-        style={[styles.pressable3, unavailable ? styles.pressable2 : null, { width: cardWidth }]}
+        style={({ pressed }) => [
+          styles.fbCard,
+          isAssignedBuilder ? styles.fbCardAssigned : null,
+          unavailable ? styles.fbCardOff : null,
+          pressed && !unavailable ? styles.fbCardPressed : null,
+          { width: cardWidth },
+        ]}
       >
-        {newlyJoined ? (
-          <View style={[styles.view22, { gap: 3 }]}>
-            <Sparkles size={10} color="#ffffff" />
-            <Text style={[styles.text16, { fontSize: 10 }]}>{t('dash.owner.contractors.newlyJoined')}</Text>
+        {isAssignedBuilder ? (
+          <View style={styles.fbAssignedTag}>
+            <BadgeCheck size={12} color="#ffffff" />
+            <Text style={styles.fbAssignedTagText}>{t('quote.assigned')}</Text>
           </View>
         ) : null}
-        <View style={[styles.view23, { gap: 10 }]}>
-          <Image source={userAvatarSource(contractor, 'CONTRACTOR')} style={{ width: 44, height: 44, borderRadius: 22 }} contentFit="cover" />
-          <View style={styles.view7}>
-            <Text style={[styles.text6, { fontSize: 14.5 }]} numberOfLines={1}>{builderName}</Text>
-            <View style={[styles.view23, { gap: 5 }]}>
-              <Text style={[styles.text17, { fontSize: 10.5 }]} numberOfLines={1}>{companyName || ' '}</Text>
-              {contractor.is_verified === true ? (
-                <View style={[styles.view24, { gap: 2 }]}>
-                  <BadgeCheck size={10} color={COLORS.brand[700]} />
-                  <Text style={[styles.text18, { fontSize: 9.5 }]}>{t('dash.common.verified')}</Text>
+
+        {/* One row: photo, then name, badges and the facts in one line. */}
+        <View style={styles.fbTop}>
+          <Image source={userAvatarSource(contractor, 'CONTRACTOR')} style={styles.fbAvatar} contentFit="cover" />
+          <View style={styles.fbWho}>
+            <View style={styles.fbNameRow}>
+              <Text style={styles.fbName} numberOfLines={1}>{builderName}</Text>
+              {contractor.is_verified === true ? <BadgeCheck size={15} color={COLORS.brand[600]} /> : null}
+              {newlyJoined ? (
+                <View style={styles.fbNew}>
+                  <Sparkles size={9} color="#047857" />
+                  <Text style={styles.fbNewText}>{t('dash.owner.contractors.newlyJoined')}</Text>
                 </View>
               ) : null}
             </View>
-            {projectMeta ? <Text style={[styles.text5, { fontSize: 10.5 }]}>{projectMeta}</Text> : null}
+            {companyName ? <Text style={styles.fbCompany} numberOfLines={1}>{companyName}</Text> : null}
+            <View style={styles.fbFacts}>
+              <View style={styles.fbFact} accessibilityLabel={t('dash.owner.contractors.colRating')}>
+                <Star size={12} color="#f59e0b" fill={rating > 0 ? '#f59e0b' : 'transparent'} />
+                <Text style={styles.fbFactText}>
+                  {rating > 0 ? `${rating.toFixed(1)} (${Number(contractor.review_count || 0)})` : t('dash.common.new')}
+                </Text>
+              </View>
+              <View style={styles.fbFact} accessibilityLabel={t('dash.owner.contractors.colExperience')}>
+                <Briefcase size={12} color={COLORS.slate[500]} />
+                <Text style={styles.fbFactText}>{t('dash.owner.contractors.yearsShort', { n: Number(contractor.experience_years || 0) })}</Text>
+              </View>
+              <View style={styles.fbFact} accessibilityLabel={t('dash.owner.contractors.colCompleted')}>
+                <CircleCheck size={12} color={COLORS.slate[500]} />
+                <Text style={styles.fbFactText}>{`${Number(contractor.completed_projects || 0)} ${t('ui.projects')}`}</Text>
+              </View>
+            </View>
           </View>
         </View>
 
-        <View style={styles.view25}>
-          {[
-            [t('dash.owner.contractors.colExperience'), t('dash.owner.contractors.yearsShort', { n: Number(contractor.experience_years || 0) })],
-            [t('dash.owner.contractors.colCompleted'), String(Number(contractor.completed_projects || 0))],
-          ].map(([label, value]) => (
-            <View key={label} style={styles.view26}>
-              <Text style={[styles.text19, { fontSize: 9.5 }]} numberOfLines={1}>{label}</Text>
-              <Text style={[styles.text6, { fontSize: 12 }]}>{value}</Text>
-            </View>
-          ))}
-          <View style={styles.view27}>
-            <Text style={[styles.text19, { fontSize: 9.5 }]}>{t('dash.owner.contractors.colRating')}</Text>
-            <View style={[styles.view23, { gap: 3 }]}>
-              <Star size={11} color="#fbbf24" fill="#fbbf24" />
-              <Text style={[styles.text6, { fontSize: 12 }]}>{ratingLabel(contractor.rating, contractor.review_count, t)}</Text>
-            </View>
-            <Text style={[styles.text5, { fontSize: 9 }]}>{t('dash.owner.contractors.reviews', { count: Number(contractor.review_count || 0) })}</Text>
+        {contractor.services_offered?.length ? (
+          <View style={styles.fbServices}>
+            <ServicePills services={contractor.services_offered} />
           </View>
-        </View>
+        ) : null}
 
-        <View style={[styles.view10, { minHeight: 20 }]}>
-          <ServicePills services={contractor.services_offered} />
-        </View>
-
-        <View style={[styles.view28, { gap: 6 }]}>
-          <View style={styles.view7}>{action}</View>
+        <View style={styles.fbActions}>
+          <View style={styles.fbActionMain}>{action}</View>
           <SmallButton label={t('dash.owner.contractors.view')} icon={Eye} look="outline" onPress={() => onViewProfile(contractor)} disabled={unavailable} />
         </View>
       </Pressable>
     )
   }
 
+  // The assigned builder first; the rest after it.
+  const ordered = builderAlreadyAssigned
+    ? [...contractors].sort((a, b) => (String(b.user_id) === String(assignedBuilderId)) - (String(a.user_id) === String(assignedBuilderId)))
+    : contractors
+
   return (
     <Panel title={t('dash.owner.contractors.title')}>
-      <View style={[styles.view29, { gap: 4 }]}>
-        <MapPin size={12} color={COLORS.slate[400]} />
-        <Text style={[styles.text8, { fontSize: 12 }]}>
-          {t('dash.owner.contractors.pincodeLabel', { pincode: sitePincode || t('dash.common.notSet') })}
-        </Text>
+      <View style={styles.fbHead}>
+        <View style={styles.fbPin}>
+          <MapPin size={12} color={COLORS.brand[700]} />
+          <Text style={styles.fbPinText}>
+            {t('dash.owner.contractors.pincodeLabel', { pincode: sitePincode || t('dash.common.notSet') })}
+          </Text>
+        </View>
+        {!loading && contractors.length ? (
+          <Text style={styles.fbCount}>
+            {contractors.length === 1
+              ? t('dash.owner.contractors.inAreaOne', { count: contractors.length })
+              : t('dash.owner.contractors.inAreaMany', { count: contractors.length })}
+          </Text>
+        ) : null}
       </View>
+      {builderAlreadyAssigned ? (
+        <View style={styles.fbNotice}>
+          <UserCheck size={14} color={COLORS.brand[700]} />
+          <Text style={styles.fbNoticeText}>{t('dash.owner.contractors.builderAssignedNote')}</Text>
+        </View>
+      ) : null}
       <PanelState
         loading={loading}
         empty={!contractors.length}
         emptyText={`${t('dash.owner.contractors.emptyTitle')}. ${t('dash.owner.contractors.emptySub')}`}
       >
-        <Text style={[styles.text20, { fontSize: 12.5 }]}>
-          {contractors.length === 1
-            ? t('dash.owner.contractors.inAreaOne', { count: contractors.length })
-            : t('dash.owner.contractors.inAreaMany', { count: contractors.length })}
-        </Text>
-        <View style={styles.view30}>{contractors.map(renderBuilder)}</View>
+        <View style={styles.view30}>{ordered.map(renderBuilder)}</View>
       </PanelState>
     </Panel>
   )
@@ -904,6 +918,44 @@ export function AssignBuilderSection({ project, hiring }) {
 }
 
 const styles = createStyles((c) => ({
+  // Request cards.
+  rqCard: { marginBottom: 8, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, paddingHorizontal: 11, paddingVertical: 10 },
+  rqCardOpen: { borderColor: COLORS.brand[600] },
+  rqTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rqAvatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.muted },
+  rqQuote: { alignItems: 'flex-end' },
+  rqQuoteLabel: { fontSize: 10.5, fontFamily: 'Inter_500Medium', color: c.textFaint },
+  rqQuoteAmount: { marginTop: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: c.text },
+  rqBottom: { marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  rqStatus: { flexShrink: 1 },
+  rqActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  // Find Builders cards.
+  fbHead: { marginTop: -4, marginBottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  fbPin: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, backgroundColor: c.brandSoft, paddingHorizontal: 9, paddingVertical: 4 },
+  fbPinText: { fontSize: 11.5, fontFamily: 'Inter_600SemiBold', color: c.brandText },
+  fbCount: { flexShrink: 1, fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.textMuted },
+  fbNotice: { marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, backgroundColor: c.brandSoft, paddingHorizontal: 10, paddingVertical: 8 },
+  fbNoticeText: { flex: 1, fontSize: 12, lineHeight: 16, fontFamily: 'Inter_600SemiBold', color: c.brandTextStrong },
+  fbCard: { marginBottom: 8, borderRadius: 12, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, paddingHorizontal: 11, paddingVertical: 10 },
+  fbCardAssigned: { borderWidth: 1.5, borderColor: COLORS.brand[600], backgroundColor: c.brandSoft },
+  fbCardOff: { opacity: 0.55 },
+  fbCardPressed: { opacity: 0.85 },
+  fbAssignedTag: { alignSelf: 'flex-start', marginBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, backgroundColor: COLORS.brand[700], paddingHorizontal: 8, paddingVertical: 2 },
+  fbAssignedTagText: { fontSize: 10.5, fontFamily: 'Inter_700Bold', color: '#ffffff' },
+  fbTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  fbAvatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: c.muted },
+  fbWho: { flex: 1, minWidth: 0 },
+  fbNameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  fbName: { flexShrink: 1, fontSize: 14.5, fontFamily: 'Inter_700Bold', color: c.text },
+  fbCompany: { marginTop: 1, fontSize: 11.5, fontFamily: 'Inter_500Medium', color: c.textMuted },
+  fbNew: { flexDirection: 'row', alignItems: 'center', gap: 2, borderRadius: 999, backgroundColor: '#d1fae5', paddingHorizontal: 6, paddingVertical: 1 },
+  fbNewText: { fontSize: 9.5, fontFamily: 'Inter_600SemiBold', color: '#047857' },
+  fbFacts: { marginTop: 4, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
+  fbFact: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  fbFactText: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: c.textSecondary },
+  fbServices: { marginTop: 8 },
+  fbActions: { marginTop: 9, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  fbActionMain: { flex: 1 },
   view: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', borderRadius: 9999, borderWidth: 1, paddingHorizontal: 7, paddingVertical: 1.75 },
   view2: { height: 5.25, width: 5.25, borderRadius: 9999, backgroundColor: '#dc2626' },
   text: { fontFamily: 'Inter_700Bold', textTransform: 'uppercase' },
@@ -952,25 +1004,10 @@ const styles = createStyles((c) => ({
   text12: { fontFamily: 'Inter_600SemiBold' },
   view18: { borderRadius: 5.25, backgroundColor: c.muted, paddingHorizontal: 5.25, paddingVertical: 1.75 },
   text13: { fontFamily: 'Inter_600SemiBold', color: c.textSecondary },
-  text14: { marginTop: 3.5, fontFamily: 'Inter_600SemiBold', color: c.textFaint },
   view19: { height: 31.5, alignItems: 'center', justifyContent: 'center', borderRadius: 7, borderWidth: 1, paddingHorizontal: 7 },
   view20: { height: 31.5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: 7, borderWidth: 1, borderColor: c.amberBorderSoft, backgroundColor: c.amberSoft, paddingHorizontal: 7 },
   view21: { height: 5.25, width: 5.25, borderRadius: 9999, backgroundColor: '#fbbf24' },
   text15: { fontFamily: 'Inter_700Bold', color: c.amberText },
-  pressable3: { marginBottom: 10.5, overflow: 'hidden', borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, padding: 12.25 },
-  view22: { position: 'absolute', right: 0, top: 0, flexDirection: 'row', alignItems: 'center', borderBottomLeftRadius: 10.5, backgroundColor: '#059669', paddingHorizontal: 8.75, paddingVertical: 3.5 },
-  text16: { fontFamily: 'Inter_700Bold', color: '#ffffff' },
-  view23: { flexDirection: 'row', alignItems: 'center' },
-  text17: { flexShrink: 1, fontFamily: 'Inter_600SemiBold', textTransform: 'uppercase', color: c.textFaint },
-  view24: { flexDirection: 'row', alignItems: 'center', borderRadius: 9999, backgroundColor: c.brandSoft, paddingHorizontal: 5.25, paddingVertical: 1.75 },
-  text18: { fontFamily: 'Inter_600SemiBold', color: c.brandText },
-  view25: { marginTop: 8.75, flexDirection: 'row', borderRadius: 7, backgroundColor: c.subtle, paddingVertical: 5.25 },
-  view26: { flex: 1, alignItems: 'center', borderRightWidth: 1, borderColor: c.border },
-  text19: { fontFamily: 'Inter_600SemiBold', color: c.textFaint },
-  view27: { flex: 1, alignItems: 'center' },
-  view28: { marginTop: 8.75, flexDirection: 'row', alignItems: 'flex-start' },
-  view29: { marginTop: -3.5, marginBottom: 7, flexDirection: 'row', alignItems: 'center' },
-  text20: { marginBottom: 7, fontFamily: 'Inter_400Regular', color: c.textMuted },
   view30: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   view32: { height: 5.25, width: 5.25, borderRadius: 9999, backgroundColor: '#10b981' },
   text21: { fontFamily: 'Inter_700Bold', color: c.emeraldText },
